@@ -78,7 +78,7 @@ public class ProfilesTile extends QSTileImpl<State> {
     private static final String INTERACTION_JANK_TAG = "profiles";
 
     private static final Intent PROFILES_SETTINGS =
-            new Intent("org.lineageos.lineageparts.PROFILES_SETTINGS");
+            new Intent("com.cosmic.galaxy.PROFILES_SETTINGS");
 
     @Nullable
     private Icon mIcon = null;
