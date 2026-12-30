@@ -22,6 +22,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.shared.model.copy
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.cosmic.LiveDrops
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
@@ -95,10 +96,16 @@ constructor(
     private val logger = Logger(logBuffer, TAG)
 
     private val ongoingChips: Flow<List<HeadlineChipItemViewModel>> =
-        combine(headlineFormat.formatFlow, ongoingActivityChipsViewModel.chips) { format, chips ->
+        combine(
+            headlineFormat.formatFlow,
+            ongoingActivityChipsViewModel.chips,
+            CosmicLook.chosen,
+        ) { format, chips, chosen ->
             liveDrops.follow(chips.active)
             chips.active
                 .filterNot { it.shouldHide(format) }
+                // Recording and sharing are always told.
+                .filter { chosen.drops || it.notificationKey == null }
                 .map { ongoingActivityChip(it, notifCollection, activityStarter, liveDrops) }
         }
 
@@ -145,7 +152,9 @@ constructor(
             .dumpWhileCollecting("mediaChips")
 
     private val activeChips: Flow<List<HeadlineChipItemViewModel>> =
-        combine(ongoingChips, mediaChips) { ongoing, media -> (ongoing + media).toList() }
+        combine(ongoingChips, mediaChips, CosmicLook.chosen) { ongoing, media, chosen ->
+            if (chosen.drops) ongoing + media else ongoing
+        }
 
     override val chips: Flow<List<HeadlineChipItemViewModel>> =
         homeStatusBarVisibilityInteractor.canShowHeadline

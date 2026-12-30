@@ -144,6 +144,7 @@ import com.android.systemui.controls.management.ControlsListingController;
 import com.android.systemui.controls.ui.ControlsActivity;
 import com.android.systemui.controls.ui.ControlsUiController;
 import com.android.systemui.cosmic.PowerChoice;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.cosmic.PowerSky;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -1854,7 +1855,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     @Nullable
     private List<PowerChoice> createChoices(List<Action> actions, boolean pictures) {
-        if (isTv() || actions.isEmpty() || actions.size() > PowerSky.MOST) {
+        if (isTv() || !CosmicLook.INSTANCE.getChoices().getPowerSky()
+                || actions.isEmpty() || actions.size() > PowerSky.MOST) {
             return null;
         }
         List<PowerChoice> choices = new ArrayList<>();

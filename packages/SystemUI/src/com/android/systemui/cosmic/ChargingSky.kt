@@ -104,9 +104,9 @@ class ChargingSky private constructor(context: Context, private val level: Int, 
         val seen = remember { Animatable(0f) }
         val fill = remember { Animatable(0f) }
         var time by remember { mutableFloatStateOf(12f) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(theme.motion) {
             val first = withFrameNanos { it }
-            while (true) withFrameNanos { time = 12f + (it - first) / 1e9f }
+            while (theme.motion.pace > 0f) withFrameNanos { time = 12f + (it - first) / 1e9f * theme.motion.pace }
         }
         LaunchedEffect(Unit) {
             launch { seen.animateTo(1f, tween(320)) }
@@ -187,7 +187,7 @@ class ChargingSky private constructor(context: Context, private val level: Int, 
         @JvmStatic
         fun show(context: Context, windows: WindowManager, level: Int): Boolean {
             val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return false
-            if (level < 0 || !keyguard.isKeyguardLocked) return false
+            if (!CosmicLook.choices.chargingSky || level < 0 || !keyguard.isKeyguardLocked) return false
             main.postDelayed({
                 val isAwake = context.getSystemService(PowerManager::class.java)?.isInteractive == true
                 if (root == null && isAwake && keyguard.isKeyguardLocked) open(context, windows, level)

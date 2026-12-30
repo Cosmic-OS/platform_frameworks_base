@@ -32,8 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
+import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A card that was swiped away: where it was, how high it is, and to which side it went. */
 internal class Fall(val y: Float, val height: Float, val toRight: Boolean)
@@ -42,6 +44,18 @@ internal class Fall(val y: Float, val height: Float, val toRight: Boolean)
 object CosmicLook {
     var theme by mutableStateOf(PhoneTheme.of(null))
         internal set
+
+    /** Which of our touches are wanted. */
+    var choices by mutableStateOf(PhoneChoices())
+        private set
+
+    /** The same, for what isn't drawn by Compose. */
+    val chosen = MutableStateFlow(choices)
+
+    internal fun choose(next: PhoneChoices) {
+        choices = next
+        chosen.value = next
+    }
 
     /** The weather, if the launcher knows it. */
     var weather by mutableStateOf<PhoneWeather?>(null)

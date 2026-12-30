@@ -180,8 +180,8 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
         val hour = remember { LocalTime.now().run { hour + minute / 60f } }
         var time by remember { mutableFloatStateOf(12f) }
         var spin by remember { mutableFloatStateOf(0f) }
-        LaunchedEffectWithLifecycle(Unit) {
-            if (Settings.Global.getFloat(view.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return@LaunchedEffectWithLifecycle
+        LaunchedEffectWithLifecycle(theme.motion) {
+            if (theme.motion.pace == 0f || Settings.Global.getFloat(view.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return@LaunchedEffectWithLifecycle
             // The gas comes to rest after a while. The disc goes on, at thirty pictures a second.
             var pace = 1f
             var last = withFrameNanos { it }
@@ -190,9 +190,9 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
                     if (now - last < 32_000_000) return@withFrameNanos
                     val seconds = ((now - last) / 1e9f).coerceAtMost(0.1f)
                     last = now
-                    spin += seconds * 0.2f
+                    spin += seconds * 0.2f * theme.motion.pace
                     if (pace > 0.05f) {
-                        time += seconds * pace
+                        time += seconds * pace * theme.motion.pace
                         pace *= 1 - seconds * 0.3f
                     }
                 }

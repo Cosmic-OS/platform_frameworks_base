@@ -16,11 +16,13 @@
 
 package com.android.systemui.shade.ui.viewmodel
 
+import app.cosmic.world.PhoneChoices
 import androidx.compose.ui.input.pointer.PointerType
 import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.ToSplitShade
@@ -71,14 +73,21 @@ fun splitShadeActions(): Array<Pair<UserAction, UserActionResult>> {
 fun dualShadeActions(
     twoFingerSwipeEnabled: Boolean = true
 ): Array<Pair<UserAction, UserActionResult>> {
+    val opens = CosmicLook.chosen.value.opens
+    val start =
+        if (opens == PhoneChoices.Opens.CONTROLS) Overlays.QuickSettingsShade
+        else Overlays.NotificationsShade
+    val end =
+        if (opens == PhoneChoices.Opens.ALERTS) Overlays.NotificationsShade
+        else Overlays.QuickSettingsShade
     return buildList {
             allPointerTypesButMouse {
                 // Don't add the "single pointer swipe down" actions for PointerType.Mouse because
                 // it is easy to accidentally trigger them when trying to dragging windows.
-                add(Swipe.Down(pointerType = it) to Overlays.NotificationsShade)
+                add(Swipe.Down(pointerType = it) to start)
                 add(
                     Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf, pointerType = it) to
-                        Overlays.QuickSettingsShade
+                        end
                 )
             }
             if (twoFingerSwipeEnabled) {

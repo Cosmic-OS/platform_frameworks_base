@@ -195,7 +195,7 @@ fun CosmicSky(modifier: Modifier = Modifier) {
     }
     val still = android.provider.Settings.Global.getFloat(LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     LaunchedEffectWithLifecycle(theme) {
-        var pace = if (still) 0f else 1f
+        var pace = if (still) 0f else theme.motion.pace
         var last = withFrameNanos { it }
         while (pace > 0.05f) {
             withFrameNanos { now ->
@@ -208,10 +208,10 @@ fun CosmicSky(modifier: Modifier = Modifier) {
         }
     }
     Box(modifier.wrapContentSize(Alignment.TopStart, unbounded = true)) {
-        Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { time; seen; theme }) {
+        Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { time; seen; theme; CosmicLook.choices }) {
             Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, time, hour) }
             Canvas(Modifier.fillMaxSize()) {
-                drawAwayWorld(theme, time, hour)
+                drawAwayWorld(theme, time, hour, planet = CosmicLook.choices.planet)
                 drawRect(if (theme.world.light) Color(0x2CDFEAF1) else Color(0x3304050A))
             }
         }
@@ -279,7 +279,7 @@ private const val DAY = 24 * 60 * 60 * 1000L
 @Composable
 fun CosmicHeader(time: String, day: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = CosmicLook.current()
-    val face = theme.world.face
+    val face = theme.face
     // In dp: the clock belongs to the picture and is large enough for anyone. Very tall letters are a little smaller.
     val share = when (face.font) {
         app.cosmic.R.font.cosmic_michroma -> 0.5f

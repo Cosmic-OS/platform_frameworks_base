@@ -22,6 +22,8 @@ import android.os.Handler
 import android.os.UserHandle
 import android.provider.Settings
 import androidx.compose.ui.graphics.toArgb
+import app.cosmic.glass.GlassPane
+import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
 import com.android.systemui.CoreStartable
@@ -52,7 +54,12 @@ constructor(
         override fun onChange(selfChange: Boolean) = readWeather()
     }
 
+    private val choicesObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = readChoices()
+    }
+
     override fun start() {
+        settings.registerContentObserverForUserSync(PhoneChoices.SETTING, choicesObserver, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneTheme.WORN, observer, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneWeather.SETTING, weatherObserver, UserHandle.USER_ALL)
         userTracker.addCallback(
@@ -60,13 +67,17 @@ constructor(
                 override fun onUserChanged(newUser: Int, userContext: Context) {
                     read()
                     readWeather()
+                    readChoices()
                 }
             },
             mainExecutor,
         )
         read()
         readWeather()
+        readChoices()
     }
+
+    private fun readChoices() = CosmicLook.choose(PhoneChoices.of(settings.getStringForUser(PhoneChoices.SETTING, userTracker.userId)))
 
     private fun readWeather() {
         CosmicLook.weather = PhoneWeather.of(settings.getStringForUser(PhoneWeather.SETTING, userTracker.userId))
@@ -75,6 +86,7 @@ constructor(
     private fun read() {
         val worn = settings.getStringForUser(PhoneTheme.WORN, userTracker.userId)
         CosmicLook.theme = PhoneTheme.of(worn)
+        GlassPane.solid = CosmicLook.theme.solid
         // Every app that is open is made anew for new colours. That can wait until the journey to a theme is over.
         mainHandler.removeCallbacks(colour)
         if (worn != null) mainHandler.postDelayed(colour, 1500)
@@ -103,6 +115,7 @@ constructor(
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {
         pw.println("theme: ${CosmicLook.theme}")
+        pw.println("choices: ${CosmicLook.choices}")
         pw.println("sky ready: ${CosmicLook.backdrop.isReady}")
     }
 
