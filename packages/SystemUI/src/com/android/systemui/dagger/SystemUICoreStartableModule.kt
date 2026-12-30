@@ -28,6 +28,7 @@ import com.android.systemui.bouncer.domain.startable.BouncerStartable
 import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
 import com.android.systemui.complication.DreamClockTimeComplication
+import com.android.systemui.cosmic.CosmicThemeStartable
 import com.android.systemui.dagger.qualifiers.PerUser
 import com.android.systemui.dreams.AssistantAttentionMonitor
 import com.android.systemui.dreams.DreamMonitor
@@ -337,6 +338,12 @@ abstract class SystemUICoreStartableModule {
     abstract fun bindSysUIKeyGestureEventInitializer(
         keyGestureEventInitializer: SysUIKeyGestureEventInitializer
     ): CoreStartable
+
+    /** Follows the theme of the home screen. */
+    @Binds
+    @IntoMap
+    @ClassKey(CosmicThemeStartable::class)
+    abstract fun bindCosmicThemeStartable(impl: CosmicThemeStartable): CoreStartable
 
     @Binds
     @IntoMap

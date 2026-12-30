@@ -646,6 +646,7 @@ android_library {
         "androidx.viewpager2_viewpager2",
         "androidx.window_window",
         "androidx.window_window-core",
+        "//frameworks/libs/systemui:cosmiclib",
         "animationlib",
         "clipboard_flags_lib",
         "com.android.systemui.dump_dagger",
