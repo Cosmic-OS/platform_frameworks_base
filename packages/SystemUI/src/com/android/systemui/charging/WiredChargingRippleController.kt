@@ -29,6 +29,7 @@ import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.Utils
 import com.android.systemui.charging.dagger.ChargingRippleUiThread
+import com.android.systemui.cosmic.ChargingSky
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
@@ -91,6 +92,7 @@ constructor(
         }
     private var lastTriggerTime: Long? = null
     private var debounceLevel = 0
+    private var batteryLevel = -1
 
     private val rippleView: RippleView by lazy {
         assertOnChargingRippleUiThread()
@@ -136,6 +138,7 @@ constructor(
                         return
                     }
 
+                    batteryLevel = level
                     if (!pluggedIn && nowPluggedIn) {
                         startRippleWithDebounce()
                     }
@@ -212,6 +215,8 @@ constructor(
     }
 
     private fun startRippleOnUiThread() {
+        // The lock screen shows an eclipse instead, and says how full the battery is.
+        if (ChargingSky.show(context, windowManager, batteryLevel)) return
         if (ChargingRippleDedicatedWindowThread.isEnabled) {
             uiHandler.postIfNeeded { startRipple() }
         } else {
