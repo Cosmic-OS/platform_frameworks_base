@@ -220,6 +220,7 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
             }
 
             val sure = picked
+            val hint = if (sure == null) stringResource(R.string.cosmic_power_choose) else stringResource(R.string.cosmic_power_sure, sure.label)
             Box(
                 Modifier.align(Alignment.Center).size(140.dp).clip(CircleShape)
                     .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
@@ -233,7 +234,7 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
                         }
                     }
                     // There is nothing to confirm before something is chosen.
-                    .then(if (sure == null) Modifier.clearAndSetSemantics {} else Modifier.semantics { contentDescription = sure.label }),
+                    .then(if (sure == null) Modifier.clearAndSetSemantics {} else Modifier.semantics { contentDescription = hint }),
             )
 
             CompositionLocalProvider(LocalBackdrop provides backdrop) {
@@ -264,12 +265,12 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
             }
 
             Text(
-                if (sure == null) stringResource(R.string.cosmic_power_choose) else stringResource(R.string.cosmic_power_sure, sure.label),
+                hint,
                 color = theme.ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = BODY, fontSize = 18.sp),
                 modifier = Modifier
                     .layout { measurable, constraints ->
-                        val placed = measurable.measure(constraints.copy(minHeight = 0))
+                        val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0))
                         layout(constraints.maxWidth, constraints.maxHeight) {
                             val below = reach(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()).second + 88.dp.toPx()
                             val lowest = constraints.maxHeight - placed.height - 16.dp.roundToPx()

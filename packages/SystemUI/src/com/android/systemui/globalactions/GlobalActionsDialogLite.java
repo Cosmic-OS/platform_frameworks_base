@@ -3399,8 +3399,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mColorExtractor.addOnColorsChangedListener(this);
             GradientColors colors = mColorExtractor.getNeutralColors();
             updateColors(dialog, colors, false /* animate */);
+            // Every SystemUIDialog closes on Back. The power screen may have to go back a step instead.
             dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, mOnBackInvokedCallback);
+                    mPowerSky != null ? OnBackInvokedDispatcher.PRIORITY_OVERLAY
+                            : OnBackInvokedDispatcher.PRIORITY_DEFAULT, mOnBackInvokedCallback);
             if (DEBUG) Log.d(TAG, "OnBackInvokedCallback handler registered");
 
             if (SceneContainerFlag.isEnabled()) {
