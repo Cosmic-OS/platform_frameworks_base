@@ -40,10 +40,10 @@ interface SpaLook {
     @Composable fun Surround(content: @Composable () -> Unit)
 
     /** Whoever draws what is behind the page may want to know that the one called [title] is there. */
-    @Composable fun Titled(title: String) = Unit
+    @Composable fun Titled(title: String)
 
     /** The card behind a group of settings, or behind one row of it if the group goes on [above] or [below] that row. */
-    @Composable fun card(above: Boolean = false, below: Boolean = false): Modifier
+    @Composable fun card(above: Boolean, below: Boolean): Modifier
 
     /** What is behind a round button. */
     @Composable fun button(): Modifier

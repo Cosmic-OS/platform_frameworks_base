@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.R
 import com.android.settingslib.spa.framework.compose.contentDescription
 import com.android.settingslib.spa.framework.compose.thenIf
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsDimension.buttonPaddingVertical
 import com.android.settingslib.spa.framework.theme.SettingsDimension.itemPaddingEnd
@@ -182,6 +184,7 @@ private fun ExpressiveActionButton(
             text = actionButton.text,
             modifier = Modifier
                 .padding(horizontal = textHorizontalPadding),
+            color = LocalSpaLook.current?.ink ?: Color.Unspecified,
             style = textStyle,
             textAlign = TextAlign.Center,
         )
@@ -233,6 +236,7 @@ private fun RowScope.ActionButton(actionButton: ActionButton) {
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun IconButton(actionButton: ActionButton) {
+    val look = LocalSpaLook.current
     FilledIconButton(
         onClick = actionButton.onClick,
         shapes = IconButtonDefaults.shapes(),
@@ -243,6 +247,7 @@ private fun IconButton(actionButton: ActionButton) {
                         IconButtonDefaults.IconButtonWidthOption.Wide
                     )
                 )
+                .then(look?.button() ?: Modifier)
                 .focusProperties { canFocus = false }
                 .clearAndSetSemantics {}, // semantics set in IconButton
         enabled = actionButton.enabled,
@@ -250,9 +255,9 @@ private fun IconButton(actionButton: ActionButton) {
         // to prevent highlight the wrong button.
         interactionSource = remember(actionButton) { MutableInteractionSource() },
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.surface,
+            containerColor = if (look != null) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+            contentColor = if (look != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
+            disabledContainerColor = if (look != null) Color.Transparent else MaterialTheme.colorScheme.surface,
         ),
     ) {
         Icon(

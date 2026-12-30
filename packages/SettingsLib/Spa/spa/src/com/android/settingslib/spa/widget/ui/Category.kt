@@ -100,7 +100,7 @@ fun Category(
         Column(
             modifier =
                 modifier
-                    .then(look?.card() ?: Modifier)
+                    .then(look?.card(above = false, below = false) ?: Modifier)
                     .onGloballyPositioned { coordinates ->
                         displayTitle = coordinates.size.height > 0
                     }
