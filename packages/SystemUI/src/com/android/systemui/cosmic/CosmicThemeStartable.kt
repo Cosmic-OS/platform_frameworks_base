@@ -20,6 +20,8 @@ import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.UserHandle
+import android.provider.Settings
+import androidx.compose.ui.graphics.toArgb
 import app.cosmic.world.PhoneTheme
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
@@ -29,6 +31,7 @@ import com.android.systemui.util.settings.SecureSettings
 import java.io.PrintWriter
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import org.json.JSONObject
 
 /** Keeps [CosmicLook] in step with the theme of whoever is using the phone. */
 @SysUISingleton
@@ -56,11 +59,43 @@ constructor(
     }
 
     private fun read() {
-        CosmicLook.theme = PhoneTheme.of(settings.getStringForUser(PhoneTheme.WORN, userTracker.userId))
+        val worn = settings.getStringForUser(PhoneTheme.WORN, userTracker.userId)
+        CosmicLook.theme = PhoneTheme.of(worn)
+        // Every app that is open is made anew for new colours. That can wait until the journey to a theme is over.
+        mainHandler.removeCallbacks(colour)
+        if (worn != null) mainHandler.postDelayed(colour, 1500)
+    }
+
+    private val colour = Runnable { colourSystem(userTracker.userId) }
+
+    /**
+     * Asks Android for a palette made of the theme's accent, the way its own wallpaper settings do. Only a new accent is
+     * passed on, so a colour somebody picks in those settings stays until the theme is changed.
+     */
+    private fun colourSystem(user: Int) {
+        val accent = "%06X".format(CosmicLook.theme.accent.toArgb() and 0xFFFFFF)
+        if (accent == settings.getStringForUser(PASSED_ON, user)) return
+        val saved = settings.getStringForUser(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, user)
+        val palette = runCatching { JSONObject(saved.orEmpty().ifEmpty { "{}" }) }.getOrDefault(JSONObject())
+        palette.put("$PALETTE.system_palette", accent)
+        palette.put("$PALETTE.accent_color", accent)
+        palette.put("$PALETTE.color_source", "preset")
+        palette.remove("$PALETTE.dynamic_color")
+        palette.remove("$PALETTE.color_index")
+        if (!palette.has("$PALETTE.theme_style")) palette.put("$PALETTE.theme_style", "TONAL_SPOT")
+        settings.putStringForUser(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, palette.toString(), user)
+        settings.putStringForUser(PASSED_ON, accent, user)
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {
         pw.println("theme: ${CosmicLook.theme}")
         pw.println("sky ready: ${CosmicLook.backdrop.isReady}")
+    }
+
+    private companion object {
+        const val PALETTE = "android.theme.customization"
+
+        /** The last accent that became the colour of the system. */
+        const val PASSED_ON = "cosmic_palette"
     }
 }

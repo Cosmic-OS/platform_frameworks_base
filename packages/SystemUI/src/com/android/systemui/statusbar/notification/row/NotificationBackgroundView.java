@@ -80,7 +80,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
     private int mNormalColor;
-    private final int mOpaqueColor;
+    private int mOpaqueColor;
     private final int convexR = 9;
     private final int concaveR = 22;
 
@@ -125,9 +125,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 R.color.notification_state_color_light);
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
-        mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
-        mOpaqueColor = context.getColor(
-                com.android.internal.R.color.materialColorSurfaceContainer);
+        updateOwnColors();
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
     }
@@ -461,7 +459,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
         return layer;
     }
 
+    /** The palette can change while the card stays, as each theme has its own. */
+    private void updateOwnColors() {
+        mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mOpaqueColor = getContext().getColor(
+                com.android.internal.R.color.materialColorSurfaceContainer);
+    }
+
     public void setTint(int tintColor) {
+        updateOwnColors();
         Drawable baseLayer = getBaseBackgroundLayer();
         ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
         mTintColor = tintColor;
