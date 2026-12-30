@@ -216,12 +216,16 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
-    /** A card that has a colour of its own keeps it, as do cards that are not in the open drawer. */
+    /**
+     * A card that has a colour of its own keeps it. Where the drawer's sky is not behind it, over another app and on the
+     * lock screen, the system frosts what is there.
+     */
     private void drawBackground(Canvas canvas, Rect bounds) {
         // An ordinary card has the normal colour, or none at all when tinting it is left out.
         boolean plain = (mTintColor == mNormalColor || mTintColor == 0) && !mExpandAnimationRunning;
         if ((plain || mTintColor == mOpaqueColor) && !CosmicLook.INSTANCE.getBackdrop().isReady()
-                && getParent() instanceof ExpandableNotificationRow row && row.isPinned()) {
+                && getParent() instanceof ExpandableNotificationRow row
+                && (row.isPinned() || !row.isChildInGroup())) {
             mCardGlass.drawPopUp(canvas, bounds, mDrawableAlpha);
             drawStateful(canvas);
             return;
