@@ -678,28 +678,6 @@ fun ContentScope.OverlayShadeHeader(
     )
 }
 
-/** The network and how long the battery lasts, one above the other for a card. */
-@Composable
-fun StackedOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ShadeCarrierGroup(viewModel = viewModel)
-        val charging = viewModel.chargingLevel
-        val level = viewModel.batteryLevel
-        if (level != null) {
-            Text(
-                text =
-                    if (charging != null) stringResource(R.string.cosmic_charging, charging)
-                    else stringResource(R.string.cosmic_battery, level),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                modifier = Modifier.clickable(onClick = viewModel::onBatteryClicked),
-            )
-        }
-        BatteryInfo(viewModel = viewModel, showIcon = false, useExpandedFormat = true)
-    }
-}
-
 /** The header that appears at the top of the Quick Settings shade overlay. */
 @Composable
 fun QuickSettingsOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {

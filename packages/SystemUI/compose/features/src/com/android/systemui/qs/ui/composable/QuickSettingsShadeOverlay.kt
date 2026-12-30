@@ -104,8 +104,10 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.cosmic.BarAction
 import com.android.systemui.cosmic.BrightnessColumn
 import com.android.systemui.cosmic.CosmicBar
+import com.android.systemui.cosmic.CosmicColors
 import com.android.systemui.cosmic.CosmicHeader
 import com.android.systemui.cosmic.CosmicThemes
+import com.android.systemui.cosmic.NowPlayingCard
 import com.android.systemui.cosmic.VolumeColumn
 import com.android.systemui.cosmic.cosmicGlass
 import com.android.systemui.cosmic.livingLine
@@ -142,7 +144,6 @@ import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayPrivacyChip
-import com.android.systemui.shade.ui.composable.StackedOverlayHeader
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
@@ -290,11 +291,17 @@ constructor(
                     }
                 Column {
                     if (isPlain) {
-                        CosmicHeader(
-                            time = headerViewModel.clockViewModel.clockTexts.clockText,
-                            day = livingLine(headerViewModel),
-                            onClick = headerViewModel::onClockClicked,
-                        )
+                        Box {
+                            CosmicHeader(
+                                time = headerViewModel.clockViewModel.clockTexts.clockText,
+                                day = livingLine(headerViewModel),
+                                onClick = headerViewModel::onClockClicked,
+                            )
+                            PhoneActions(
+                                contentViewModel,
+                                Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 12.dp),
+                            )
+                        }
                     }
                     QuickSettingsContainer(
                         contentViewModel = contentViewModel,
@@ -520,7 +527,7 @@ private fun ContentScope.QuickSettingsLayout(
             rememberViewModel("QuickSettingsLayout") { toolbarViewModelFactory.create() }
 
         if (isFullWidth) {
-            PhoneRow(qsContainerViewModel, contentViewModel, volumeSliderViewModel, toolbarViewModel)
+            PhoneRow(qsContainerViewModel, volumeSliderViewModel)
         } else Toolbar(
             modifier =
                 Modifier.sysuiResTag("quick_settings_toolbar")
@@ -545,7 +552,7 @@ private fun ContentScope.QuickSettingsLayout(
 
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
-            showMedia = qsContainerViewModel.showMedia,
+            showMedia = qsContainerViewModel.showMedia && !isFullWidth,
             isBrightnessAtBottom =
                 qsContainerViewModel.isBrightnessSliderVisible &&
                     qsContainerViewModel.isBrightnessSliderAtBottom,
@@ -679,13 +686,39 @@ private fun ContentScope.QuickSettingsLayout(
     }
 }
 
-/** The two sliders, and beside them a card about the phone itself: its network, battery, people and power. */
+/** What concerns the phone itself, on the sky beside the clock: who uses it, who manages it, and power. */
 @Composable
-private fun ContentScope.PhoneRow(
-    qsContainerViewModel: QuickSettingsContainerViewModel,
+private fun ContentScope.PhoneActions(
     contentViewModel: QuickSettingsShadeOverlayContentViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val toolbarViewModel =
+        rememberViewModel("QuickSettingsShadeOverlayPhone") {
+            contentViewModel.toolbarViewModelFactory.create()
+        }
+    CosmicColors(onSky = true) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            if (contentViewModel.isNightLightButtonVisible) {
+                NightLightButton(viewModel = contentViewModel)
+            }
+            Toolbar(
+                modifier =
+                    Modifier.sysuiResTag("quick_settings_toolbar")
+                        .width(172.dp)
+                        .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight),
+                viewModel = toolbarViewModel,
+                isFullyVisible = { layoutState.isIdle(contentKey) },
+                hasBarBelow = true,
+            )
+        }
+    }
+}
+
+/** The two sliders, and beside them what is playing. */
+@Composable
+private fun PhoneRow(
+    qsContainerViewModel: QuickSettingsContainerViewModel,
     volumeSliderViewModel: AudioStreamSliderViewModel?,
-    toolbarViewModel: ToolbarViewModel,
 ) {
     val gap = dimensionResource(R.dimen.qs_tile_margin_horizontal)
     Row(
@@ -701,30 +734,10 @@ private fun ContentScope.PhoneRow(
         if (volumeSliderViewModel != null) {
             VolumeColumn(volumeSliderViewModel, Modifier.weight(1f).fillMaxHeight())
         }
-        Column(
-            Modifier.weight(2f).fillMaxHeight().cosmicGlass(26.dp).padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 6.dp)
-        ) {
-            StackedOverlayHeader(
-                qsContainerViewModel.shadeHeaderViewModel,
-                Modifier.element(QuickSettingsShade.Elements.Header),
-            )
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (contentViewModel.isNightLightButtonVisible) {
-                    NightLightButton(viewModel = contentViewModel)
-                }
-                Toolbar(
-                    modifier =
-                        Modifier.sysuiResTag("quick_settings_toolbar")
-                            .element(QuickSettingsShade.Elements.Toolbar)
-                            .weight(1f)
-                            .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight),
-                    viewModel = toolbarViewModel,
-                    isFullyVisible = { layoutState.isIdle(contentKey) },
-                    hasBarBelow = true,
-                )
-            }
-        }
+        NowPlayingCard(
+            qsContainerViewModel.mediaViewModelFactory,
+            Modifier.weight(2f).fillMaxHeight().cosmicGlass(26.dp),
+        )
     }
 }
 

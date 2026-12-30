@@ -24,10 +24,10 @@
     <string name="cosmic_alarm">Alarm <xliff:g id="time" example="7:00">%1$s</xliff:g></string>
     <!-- How full the battery is while it is being charged, under the clock of the drawer [CHAR LIMIT=20] -->
     <string name="cosmic_charging">Charging <xliff:g id="level" example="84">%1$d</xliff:g>%%</string>
+    <!-- Beside the sliders, where music shows up once there is some [CHAR LIMIT=24] -->
+    <string name="cosmic_nothing_playing">Nothing playing</string>
     <!-- The slider for how loud media is, read aloud [CHAR LIMIT=NONE] -->
     <string name="cosmic_volume">Media volume</string>
     <!-- What the icon in the brightness slider does, read aloud [CHAR LIMIT=NONE] -->
     <string name="cosmic_adapt_brightness">turn adaptive brightness on or off</string>
-    <!-- How full the battery is, in a small card of the drawer [CHAR LIMIT=20] -->
-    <string name="cosmic_battery">Battery <xliff:g id="level" example="84">%1$d</xliff:g>%%</string>
 </resources>

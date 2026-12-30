@@ -287,10 +287,6 @@ constructor(
             initialValue = null,
         )
 
-    /** How full the battery is, or null as long as nobody knows. */
-    val batteryLevel: Int? by
-        batteryInteractor.level.hydratedStateOf(traceName = "batteryLevel", initialValue = null)
-
     /** How full the battery is while it is being charged, or null while it isn't. */
     val chargingLevel: Int? by
         combine(batteryInteractor.level, batteryInteractor.isCharging) { level, isCharging ->

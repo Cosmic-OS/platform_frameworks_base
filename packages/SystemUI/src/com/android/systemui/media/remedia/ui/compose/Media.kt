@@ -64,6 +64,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,6 +92,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -162,6 +164,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastRoundToInt
+import app.cosmic.glass.LocalBackdrop
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformIconButton
 import com.android.compose.PlatformOutlinedButton
@@ -189,6 +192,8 @@ import com.android.systemui.common.ui.compose.byLayoutId
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.AlbumPlanet
+import com.android.systemui.cosmic.tileGlass
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.shared.model.AppIconType
@@ -219,6 +224,9 @@ private val LocalCardRippleEffect = staticCompositionLocalOf<(Offset) -> Unit> {
 private val LocalCardCoordinates = staticCompositionLocalOf<() -> LayoutCoordinates?> { { null } }
 
 private val DISABLED_ALPHA = 0.38f
+
+/** What text and icons of a card are drawn in: white on a cover, and the ink of the theme on our glass. */
+private val LocalInk = compositionLocalOf { Color.White }
 
 /**
  * Renders media carousel inside a [ContentScope], enabling STL shared element transitions if the
@@ -585,7 +593,9 @@ private fun Card(
             transitions = Media.Transitions,
         )
 
-    val colorScheme = rememberAnimatedColorScheme(viewModel.colorScheme)
+    // Under a sky of ours a card is glass, and has the music as a planet instead of its cover as wallpaper.
+    val isGlass = LocalBackdrop.current != null && carouselStyle == MediaPresentationStyle.Default
+    val colorScheme = if (isGlass) rememberGlassColorScheme() else rememberAnimatedColorScheme(viewModel.colorScheme)
 
     // Each time the presentation style changes, animate to the corresponding scene.
     LaunchedEffect(cardStyle) {
@@ -635,7 +645,9 @@ private fun Card(
                     .multiRippleEffect(activeRipples)
             }
     ) {
-        if (carouselStyle != MediaPresentationStyle.Compact) {
+        if (isGlass) {
+            Box(Modifier.matchParentSize().sysuiResTag(MediaRes.BACKGROUND).tileGlass(Media.DEFAULT_CORNER_RADIUS) { Color.Transparent })
+        } else if (carouselStyle != MediaPresentationStyle.Compact) {
             CardBackground(
                 image = viewModel.background,
                 colorScheme = colorScheme,
@@ -647,6 +659,7 @@ private fun Card(
         CompositionLocalProvider(
             LocalCardRippleEffect provides rippleEffect,
             LocalCardCoordinates provides cardCoordinatesProvider,
+            LocalInk provides if (isGlass) MaterialTheme.colorScheme.onSurface else Color.White,
         ) {
             Expandable(
                 controller =
@@ -706,7 +719,8 @@ private fun Card(
                                 Modifier.clickable(onClick = { viewModel.onClick(it) })
                                     .height {
                                         when (carouselStyle) {
-                                            MediaPresentationStyle.Default -> Media.DEFAULT_HEIGHT
+                                            MediaPresentationStyle.Default ->
+                                                if (isGlass) Media.GLASS_HEIGHT else Media.DEFAULT_HEIGHT
                                             // Large is only used for communal, which isn't
                                             // scrollable
                                             MediaPresentationStyle.Large -> Dp.Unspecified
@@ -776,6 +790,19 @@ private fun rememberAnimatedColorScheme(colorScheme: MediaColorScheme?): Animate
 
             override val background: Color
                 get() = animatedBackground
+        }
+    }
+}
+
+/** The colours of a card that is glass: they come from the theme, not from the cover. */
+@Composable
+private fun rememberGlassColorScheme(): AnimatedColorScheme {
+    val scheme = MaterialTheme.colorScheme
+    return remember(scheme) {
+        object : AnimatedColorScheme {
+            override val primary = scheme.primary
+            override val onPrimary = scheme.onPrimary
+            override val background = scheme.surface
         }
     }
 }
@@ -933,6 +960,11 @@ private fun ContentScope.CardForegroundContent(
                     }
                 }
     ) {
+        if (threeRows && !fillHeight && LocalBackdrop.current != null) {
+            GlassRows(viewModel, colorScheme)
+            return@Column
+        }
+
         // Always add the first/top row, regardless of presentation style.
         Box(modifier = Modifier.fillMaxWidth()) {
             // Icon.
@@ -1041,7 +1073,7 @@ private fun ContentScope.CardForegroundContent(
                     title = viewModel.title,
                     subtitle = viewModel.subtitle,
                     isExplicit = viewModel.isExplicit,
-                    color = Color.White,
+                    color = LocalInk.current,
                     modifier = Modifier.weight(1f).padding(end = 8.dp).animateContentSize(),
                 )
 
@@ -1097,7 +1129,7 @@ private fun ContentScope.CardForegroundContent(
                     title = viewModel.title,
                     subtitle = viewModel.subtitle,
                     isExplicit = viewModel.isExplicit,
-                    color = Color.White,
+                    color = LocalInk.current,
                     modifier = Modifier.weight(1f).padding(end = 8.dp).animateContentSize(),
                 )
 
@@ -1142,6 +1174,79 @@ private fun ContentScope.CardForegroundContent(
                 } else {
                     Spacer(Modifier.size(width = 0.dp, height = 48.dp))
                 }
+            }
+        }
+    }
+}
+
+/** Renders a card of glass: the music as a planet with its app as a moon, and everything to do with it. */
+@Composable
+private fun ContentScope.GlassRows(viewModel: MediaCardViewModel, colorScheme: AnimatedColorScheme) {
+    val isPlaying = viewModel.playPauseAction?.state is MediaSessionState.Playing
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = 16.dp, end = 14.dp, top = 14.dp).height(64.dp),
+    ) {
+        Box(Modifier.size(64.dp)) {
+            AlbumPlanet(viewModel.background, turning = isPlaying, Modifier.fillMaxSize())
+            Box(Modifier.align(Alignment.BottomEnd).size(22.dp)) {
+                AppIcon(viewModel = viewModel, tintColor = LocalInk.current)
+            }
+        }
+        Metadata(
+            title = viewModel.title,
+            subtitle = viewModel.subtitle,
+            isExplicit = viewModel.isExplicit,
+            color = LocalInk.current,
+            modifier = Modifier.weight(1f).padding(start = 14.dp, end = 4.dp),
+        )
+        SecondaryAction(
+            viewModel = viewModel.outputSwitcherChipButton,
+            resId = MediaRes.OUTPUT_CHIP,
+            element = Media.Elements.OutputSwitcherButton,
+        )
+        if (viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause) {
+            AnimatedVisibility(visible = viewModel.playPauseAction != null) {
+                PlayPauseAction(
+                    viewModel = viewModel.playPauseAction,
+                    buttonColor = colorScheme.primary,
+                    iconColor = colorScheme.onPrimary,
+                    buttonCornerRadius = { playing -> if (playing) 18.dp else 24.dp },
+                )
+            }
+        }
+    }
+    // A device nearby that the music could move to.
+    AnimatedVisibility(visible = viewModel.deviceSuggestionChip != null) {
+        rememberLastNonNull(viewModel.deviceSuggestionChip)?.let {
+            DeviceChip(
+                viewModel = it,
+                style =
+                    DeviceChipStyle(
+                        fillColor = Color.Transparent,
+                        contentColor = colorScheme.primary,
+                        borderColor = colorScheme.primary,
+                    ),
+                modifier = Modifier.padding(start = 16.dp, top = 6.dp).sysuiResTag(MediaRes.SUGGESTED_DEVICE_CHIP),
+            )
+        }
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 10.dp).height(48.dp).fillMaxWidth(),
+        ) {
+            val areActionsVisible = viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
+            Navigation(
+                viewModel = viewModel.navigation,
+                isSeekBarVisible = true,
+                isLeftActionVisible = areActionsVisible,
+                isRightActionVisible = areActionsVisible,
+                modifier = Modifier.weight(1f),
+            )
+            viewModel.additionalActions.fastForEachIndexed { index, action ->
+                SecondaryAction(viewModel = action, resId = "action$index", element = Media.Elements.additionalActionButton(index))
             }
         }
     }
@@ -1301,9 +1406,9 @@ private fun ContentScope.Navigation(
                 val interactionSource = remember { MutableInteractionSource() }
                 val colors =
                     colors(
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                        thumbColor = Color.White,
+                        activeTrackColor = LocalInk.current,
+                        inactiveTrackColor = LocalInk.current.copy(alpha = 0.3f),
+                        thumbColor = LocalInk.current,
                     )
                 if (isSeekBarVisible) {
                     // To allow the seek bar slider to fade in and out, it's tagged as an element.
@@ -1695,7 +1800,7 @@ private fun CardGuts(
                             onClick = viewModel.settingsButton.onClick,
                         )
                     },
-                tint = Color.White,
+                tint = LocalInk.current,
             )
 
             //  Content.
@@ -1709,7 +1814,7 @@ private fun CardGuts(
             ) {
                 Text(
                     text = viewModel.text,
-                    color = Color.White,
+                    color = LocalInk.current,
                     style = MaterialTheme.typography.labelMedium,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
@@ -1741,7 +1846,7 @@ private fun CardGuts(
                         ) {
                             Text(
                                 text = checkNotNull(button.text),
-                                color = Color.White,
+                                color = LocalInk.current,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontSize = 14.sp,
                             )
@@ -2052,7 +2157,7 @@ private fun ContentScope.SecondaryAction(
     modifier: Modifier = Modifier,
     resId: String = MediaRes.EMPTY_STRING,
     element: ElementKey? = null,
-    iconColor: Color = Color.White,
+    iconColor: Color = LocalInk.current,
 ) {
     if (viewModel !is MediaSecondaryActionViewModel.None && element != null) {
         Element(key = element, modifier = modifier) {
@@ -2138,7 +2243,7 @@ private fun TimestampText(text: String) {
     Text(
         text = text,
         modifier = Modifier.widthIn(min = 48.dp).padding(4.dp),
-        color = Color.White,
+        color = LocalInk.current,
         style = MaterialTheme.typography.labelMedium,
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
@@ -2374,6 +2479,7 @@ object Media {
     val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
     val DEFAULT_HEIGHT = 176.dp
     val COMPRESSED_HEIGHT = 128.dp
+    val GLASS_HEIGHT = 144.dp
     val COMPACT_HEIGHT = 80.dp
     val DEFAULT_CORNER_RADIUS = 26.dp
 }
