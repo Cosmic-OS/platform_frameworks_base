@@ -58,20 +58,20 @@ constructor(
         override fun onChange(selfChange: Boolean) = readChoices()
     }
 
+    // The tracker doesn't hold on to it.
+    private val userObserver = object : UserTracker.Callback {
+        override fun onUserChanged(newUser: Int, userContext: Context) {
+            read()
+            readWeather()
+            readChoices()
+        }
+    }
+
     override fun start() {
         settings.registerContentObserverForUserSync(PhoneChoices.SETTING, choicesObserver, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneTheme.WORN, observer, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneWeather.SETTING, weatherObserver, UserHandle.USER_ALL)
-        userTracker.addCallback(
-            object : UserTracker.Callback {
-                override fun onUserChanged(newUser: Int, userContext: Context) {
-                    read()
-                    readWeather()
-                    readChoices()
-                }
-            },
-            mainExecutor,
-        )
+        userTracker.addCallback(userObserver, mainExecutor)
         read()
         readWeather()
         readChoices()
