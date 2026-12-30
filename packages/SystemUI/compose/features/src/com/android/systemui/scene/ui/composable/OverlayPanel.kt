@@ -39,14 +39,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +77,7 @@ import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.composable.OverlayScrim
 import com.android.systemui.shared.Flags.enableSurfaceShadow
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Renders a lightweight, vertically-expandable UI container, as an overlay. */
 @Composable
@@ -248,7 +252,18 @@ private fun ContentScope.Panel(
     ) {
         // Across the whole screen a panel stands under the theme's own sky.
         if (header != null) {
-            CosmicSky(Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().clipToBounds()) {
+                // Both panels have the same one, so while they move sideways it stays, and only what
+                // is under it moves.
+                CosmicSky(
+                    Modifier.matchParentSize().layout { measurable, constraints ->
+                        val sky = measurable.measure(constraints)
+                        layout(sky.width, sky.height) {
+                            sky.place(-(coordinates?.positionInWindow()?.x ?: 0f).roundToInt(), 0)
+                        }
+                    }
+                )
+            }
             Column(Modifier.fillMaxHeight()) {
                 CosmicColors(onSky = true) { header() }
                 CosmicColors { content() }

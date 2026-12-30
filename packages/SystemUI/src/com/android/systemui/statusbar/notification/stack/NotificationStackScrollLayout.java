@@ -4233,6 +4233,17 @@ public class NotificationStackScrollLayout
         return !mScrollViewFields.interactive || isOutBoundsDownEvent(ev);
     }
 
+    /** How far from the edge a swipe begins that turns to the panel beside this one. */
+    private static final int PAGE_EDGE_DP = 30;
+
+    /** At which edge that is: 1 for the right one, -1 for the left one and 0 for none. */
+    private int mPageEdge = 0;
+
+    /** Leaves swipes that begin at an edge to the panel this list is in, see {@link #mPageEdge}. */
+    public void setPageEdge(int edge) {
+        mPageEdge = edge;
+    }
+
     private boolean isRootViewVisible() {
         return getRootView().getVisibility() == View.VISIBLE;
     }
@@ -4249,6 +4260,11 @@ public class NotificationStackScrollLayout
     boolean outsideScrimBounds(float x, float y) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
             return false;
+        }
+
+        if (mPageEdge != 0) {
+            float fromEdge = mPageEdge > 0 ? getWidth() - x : x;
+            if (fromEdge < PAGE_EDGE_DP * getResources().getDisplayMetrics().density) return true;
         }
 
         ShadeScrimShape shape = mScrollViewFields.clippingShape;

@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,10 +61,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -77,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloatAsState
@@ -176,6 +180,13 @@ fun CosmicColors(
 /** How many skies are showing. While one panel takes over from the other there are two of the same. */
 private var skies = 0
 
+/** The time in the sky and how fast it still goes. All skies share it, so that two side by side are one. */
+private var skyTime by mutableFloatStateOf(12f)
+private var skyPace = 0f
+
+/** The sky that moves the time on. */
+private var skyMover: Any? = null
+
 /**
  * The theme's sky behind a panel. It is always as big as the window, whatever has been pulled down so far. It drifts for a
  * few seconds and then rests, so an open drawer costs nothing.
@@ -186,7 +197,6 @@ fun CosmicSky(modifier: Modifier = Modifier) {
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val size = with(density) { Modifier.requiredSize(window.width.toDp(), window.height.toDp()) }
-    var time by remember { mutableFloatStateOf(12f) }
     var hour by remember { mutableFloatStateOf(hourNow()) }
     var seen by remember { mutableIntStateOf(0) }
     DisposableEffectWithLifecycle(Unit) {
@@ -197,23 +207,33 @@ fun CosmicSky(modifier: Modifier = Modifier) {
     }
     val still = android.provider.Settings.Global.getFloat(LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     LaunchedEffectWithLifecycle(theme) {
-        var pace = if (still) 0f else theme.motion.pace
-        var last = withFrameNanos { it }
-        while (pace > 0.05f) {
-            withFrameNanos { now ->
-                val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                if (seconds < 0.012f) return@withFrameNanos
-                last = now
-                time += seconds * pace
-                pace *= 1 - seconds * 0.3f
+        if (skies <= 1) {
+            skyTime = 12f
+            skyPace = if (still) 0f else theme.motion.pace
+        }
+        val me = Any()
+        try {
+            var last = withFrameNanos { it }
+            while (skyPace > 0.05f) {
+                withFrameNanos { now ->
+                    val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                    if (seconds < 0.012f) return@withFrameNanos
+                    last = now
+                    if (skyMover == null) skyMover = me
+                    if (skyMover !== me) return@withFrameNanos
+                    skyTime += seconds * skyPace
+                    skyPace *= 1 - seconds * 0.3f
+                }
             }
+        } finally {
+            if (skyMover === me) skyMover = null
         }
     }
     Box(modifier.wrapContentSize(Alignment.TopStart, unbounded = true)) {
-        Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { time; seen; theme; CosmicLook.choices }) {
-            Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, time, hour) }
+        Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { skyTime; seen; theme; CosmicLook.choices }) {
+            Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, skyTime, hour) }
             Canvas(Modifier.fillMaxSize()) {
-                drawAwayWorld(theme, time, hour, planet = CosmicLook.choices.planet)
+                drawAwayWorld(theme, skyTime, hour, planet = CosmicLook.choices.planet)
                 drawRect(if (theme.world.light) Color(0x2CDFEAF1) else Color(0x3304050A))
             }
         }
@@ -324,6 +344,21 @@ fun Modifier.cosmicGlass(corner: Dp, on: Boolean = false, kind: GlassKind = Glas
     val night = isSystemInDarkTheme()
     val tint = if (on) theme.accent else CosmicLook.cardTint(night)
     return glass(corner, tint, if (on) GlassKind.CHOSEN else kind, theme.glass, plain = if (on) tint else tint.copy(alpha = 0.6f))
+}
+
+/**
+ * A swipe from the edge behind which the other panel waits turns to it. Without this it would be the gesture to go back, and
+ * close the drawer. The other edge still goes back.
+ */
+@Composable
+fun Modifier.turnsFromEdge(atEnd: Boolean, on: Boolean): Modifier {
+    if (!on) return this
+    val right = atEnd == (LocalLayoutDirection.current == LayoutDirection.Ltr)
+    val wide = with(LocalDensity.current) { 48.dp.toPx() }
+    return systemGestureExclusion {
+        val left = if (right) it.size.width - wide else 0f
+        Rect(left, 0f, left + wide, it.size.height.toFloat())
+    }
 }
 
 /** The button left in the bar. It does what its panel needs most. Without [onClick] there is nothing to do right now. */

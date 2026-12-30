@@ -26,18 +26,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
@@ -58,6 +65,7 @@ import com.android.systemui.cosmic.BarAction
 import com.android.systemui.cosmic.CosmicBar
 import com.android.systemui.cosmic.CosmicHeader
 import com.android.systemui.cosmic.livingLine
+import com.android.systemui.cosmic.turnsFromEdge
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
@@ -211,12 +219,45 @@ constructor(
 
             val accessibilityTitle = stringResource(R.string.accessibility_desc_notification_shade)
 
+            // The notifications are drawn apart from this panel, and are taken along when it moves
+            // aside for the other. That one has covered them by the time they go back.
+            val list = remember { stackScrollView.get().asView() }
+            val isTurning by
+                remember(layoutState) {
+                    derivedStateOf {
+                        layoutState.isTransitioningBetween(
+                            Overlays.NotificationsShade,
+                            Overlays.QuickSettingsShade,
+                        )
+                    }
+                }
+            LaunchedEffect(isTurning) {
+                if (isTurning) return@LaunchedEffect
+                repeat(2) { withFrameNanos {} }
+                list.translationX = 0f
+            }
+            val placeAtRest = remember { floatArrayOf(0f) }
+            val hasNeighbour =
+                isFullWidth && Overlays.NotificationsShade in layoutState.currentOverlays
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            DisposableEffect(hasNeighbour, isRtl) {
+                (list as? NotificationStackScrollLayout)
+                    ?.setPageEdge(if (!hasNeighbour) 0 else if (isRtl) -1 else 1)
+                onDispose {}
+            }
+
             Column(
                 modifier =
                     Modifier.focusRequester(focusRequester)
                         .focusable()
                         .semantics { paneTitle = accessibilityTitle }
                         .sysuiResTag("notifications_container")
+                        .turnsFromEdge(atEnd = true, on = hasNeighbour)
+                        .onGloballyPositioned {
+                            val x = it.positionInWindow().x
+                            if (isTurning) list.translationX = x - placeAtRest[0]
+                            else placeAtRest[0] = x
+                        }
             ) {
                 val headerViewModel =
                     rememberViewModel("NotificationsShadeOverlayCosmic") {

@@ -128,6 +128,7 @@ import com.android.systemui.cosmic.NowPlayingCard
 import com.android.systemui.cosmic.VolumeColumn
 import com.android.systemui.cosmic.cosmicGlass
 import com.android.systemui.cosmic.livingLine
+import com.android.systemui.cosmic.turnsFromEdge
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.development.ui.compose.BuildNumber
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
@@ -158,7 +159,6 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.scene.ui.composable.ShadeDimens
-import com.android.systemui.scene.ui.composable.transitions.NotificationsFadeEnd
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -235,23 +235,16 @@ constructor(
         val animatedBlurRadiusPx: Float by
             animateFloatAsState(targetValue = targetBlurRadiusPx, label = "NSOverlay-blurRadius")
 
-        // The list of notifications is cut out where this panel is. When one panel takes over from
-        // the other in place, that has to wait for the list to have faded.
+        // The list of notifications is cut out where this panel is, except while one panel moves
+        // aside for the other: the list goes along with its own then.
         val panelShape = remember { mutableStateOf<ShadeScrimShape?>(null) }
         val coversList by
             remember(layoutState) {
                 derivedStateOf {
-                    val state = layoutState.transitionState
-                    when {
-                        state !is TransitionState.Transition ||
-                            !state.isTransitioningBetween(
-                                Overlays.NotificationsShade,
-                                Overlays.QuickSettingsShade,
-                            ) -> true
-                        state.toContent == Overlays.QuickSettingsShade ->
-                            state.progress >= NotificationsFadeEnd
-                        else -> state.progress <= 1f - NotificationsFadeEnd
-                    }
+                    !layoutState.isTransitioningBetween(
+                        Overlays.NotificationsShade,
+                        Overlays.QuickSettingsShade,
+                    )
                 }
             }
         LaunchedEffect(coversList) {
@@ -329,7 +322,11 @@ constructor(
                             .editModeButtonViewModelFactory
                             .create()
                     }
-                Column {
+                val hasNeighbour =
+                    isPlain &&
+                        Overlays.QuickSettingsShade in layoutState.currentOverlays &&
+                        quickSettingsContainerViewModel.detailsViewModel.activeTileDetails == null
+                Column(Modifier.turnsFromEdge(atEnd = false, on = hasNeighbour)) {
                     if (isPlain) {
                         Box {
                             CosmicHeader(

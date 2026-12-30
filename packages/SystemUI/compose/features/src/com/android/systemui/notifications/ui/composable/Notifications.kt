@@ -103,6 +103,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
@@ -642,6 +643,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
             // NotificationPanel background
             val scrimBackgroundColor = LocalAndroidColorScheme.current.surfaceEffect0
             val scrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
+            // Where the background is while its panel doesn't move aside for the other.
+            val leftAtRest = remember { floatArrayOf(0f) }
             Box(
                 modifier =
                     // Use onPlaced/onUnplaced instead of onGloballyPositioned to avoid
@@ -652,7 +655,19 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     Modifier.onPlaced { coordinates ->
                             if (!isAlwaysComposedContentVisible()) return@onPlaced
 
-                            val boundsInWindow = coordinates.boundsInWindow(clipBounds = false)
+                            var boundsInWindow = coordinates.boundsInWindow(clipBounds = false)
+                            // The list itself is moved with the panel, and these are its bounds.
+                            if (
+                                layoutState.isTransitioningBetween(
+                                    Overlays.NotificationsShade,
+                                    Overlays.QuickSettingsShade,
+                                )
+                            ) {
+                                boundsInWindow =
+                                    boundsInWindow.translate(leftAtRest[0] - boundsInWindow.left, 0f)
+                            } else {
+                                leftAtRest[0] = boundsInWindow.left
+                            }
                             debugLog(viewModel) {
                                 "$tag.SCRIM onGloballyPositioned:" +
                                     " size=${coordinates.size}" +
