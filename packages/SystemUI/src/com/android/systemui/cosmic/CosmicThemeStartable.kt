@@ -89,7 +89,7 @@ constructor(
         GlassPane.solid = CosmicLook.theme.solid
         // Every app that is open is made anew for new colours. That can wait until the journey to a theme is over.
         mainHandler.removeCallbacks(colour)
-        if (worn != null) mainHandler.postDelayed(colour, 1500)
+        mainHandler.postDelayed(colour, 1500)
     }
 
     private val colour = Runnable { colourSystem(userTracker.userId) }
