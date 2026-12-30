@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,6 +46,8 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -55,6 +58,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
@@ -63,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +86,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -97,6 +104,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.internal.jank.Cuj
@@ -106,12 +114,14 @@ import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.brightness.ui.compose.ContainerColors
+import com.android.systemui.common.ui.compose.PagerDots
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.cosmic.BarAction
 import com.android.systemui.cosmic.BrightnessColumn
 import com.android.systemui.cosmic.CosmicBar
 import com.android.systemui.cosmic.CosmicColors
 import com.android.systemui.cosmic.CosmicHeader
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.cosmic.CosmicThemes
 import com.android.systemui.cosmic.NowPlayingCard
 import com.android.systemui.cosmic.VolumeColumn
@@ -130,10 +140,12 @@ import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.EditMode
+import com.android.systemui.qs.panels.ui.compose.PaginatableGridLayout
 import com.android.systemui.qs.panels.ui.compose.TileDetails
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.TileGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
@@ -386,6 +398,10 @@ private fun ContentScope.QuickSettingsContainer(
 
     var currentHeight by remember { mutableIntStateOf(0) }
 
+    // Which page of tiles is open. It is still open after a look into one of its tiles, and the first is once the panel was closed.
+    val tilePage = remember { mutableIntStateOf(0) }
+    LaunchedEffectWithLifecycle(Unit) { tilePage.intValue = 0 }
+
     val currentTargetState =
         when {
             isEditing -> ShadeBodyState.Editing
@@ -507,6 +523,7 @@ private fun ContentScope.QuickSettingsContainer(
                     isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
                     volumeSliderViewModel = contentViewModel.volumeSliderViewModel,
                     audioDetailsViewModelFactory = contentViewModel.audioDetailsViewModelFactory,
+                    tilePage = tilePage,
                     modifier = Modifier.sysuiResTag("quick_settings_panel"),
                 )
             }
@@ -524,6 +541,7 @@ private fun ContentScope.QuickSettingsLayout(
     isTransparencyEnabled: Boolean,
     volumeSliderViewModel: AudioStreamSliderViewModel?,
     audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
+    tilePage: MutableIntState,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -691,17 +709,66 @@ private fun ContentScope.QuickSettingsLayout(
             },
             tiles = {
                 GridAnchor()
-                TileGrid(
+                if (ShadeDimens.IsFullWidth) {
+                    TilePages(qsContainerViewModel.tileGridViewModel, tilePage)
+                } else TileGrid(
                     viewModel = qsContainerViewModel.tileGridViewModel,
                     modifier = Modifier.fillMaxWidth(),
                     enableRevealEffect = TileRevealFlag.isEnabledInDualShade,
                 )
                 if (ShadeDimens.IsFullWidth) {
-                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                    VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
                     CosmicThemes(qsContainerViewModel.shadeHeaderViewModel::onThemeChosen)
                 }
             },
         )
+    }
+}
+
+/** The tiles, on as many pages as they need. What is above and below them stays where it is. */
+@Composable
+private fun ContentScope.TilePages(viewModel: TileGridViewModel, open: MutableIntState) {
+    val grid = viewModel.gridLayout as? PaginatableGridLayout
+    if (grid == null) {
+        TileGrid(viewModel = viewModel, modifier = Modifier.fillMaxWidth())
+        return
+    }
+    val gridViewModel = rememberViewModel("QuickSettingsShadeOverlay.TilePages") { grid.viewModelFactory.create() }
+    val tiles = viewModel.tileViewModels
+    val rows = integerResource(R.integer.quick_settings_paginated_grid_num_rows)
+    val pages = remember(tiles, rows, *gridViewModel.pageKeys) { gridViewModel.splitIntoPages(tiles, rows) }
+    val state = rememberPagerState(open.intValue) { pages.size }
+    LaunchedEffect(state) { snapshotFlow { state.settledPage }.collect { open.intValue = it } }
+    LaunchedEffect(open.intValue) {
+        if (open.intValue != state.settledPage && !state.isScrollInProgress) state.scrollToPage(open.intValue)
+    }
+
+    // Tiles come in from the edge of the screen, not from that of the panel.
+    val side = QuickSettingsShade.Dimensions.HorizontalPadding
+    HorizontalPager(
+        state = state,
+        modifier = Modifier.sysuiResTag("qs_pager").padding(horizontal = { -side.roundToPx() }),
+        contentPadding = PaddingValues(horizontal = side),
+        pageSpacing = side,
+        userScrollEnabled = isAlwaysComposedContentVisible(),
+        // All of them are there, so that the panel is as tall on each.
+        beyondViewportPageCount = pages.size,
+        verticalAlignment = Alignment.Top,
+    ) { page ->
+        with(grid) {
+            TileGrid(
+                tiles = pages.getOrElse(page) { emptyList() },
+                modifier = Modifier.fillMaxWidth(),
+                listening = { true },
+                enableRevealEffect = false,
+            )
+        }
+    }
+    if (pages.size > 1) {
+        val ink = CosmicLook.current().ink
+        Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.Center) {
+            PagerDots(pagerState = state, activeColor = ink, nonActiveColor = ink.copy(alpha = 0.4f), clickToCyclePages = true)
+        }
     }
 }
 

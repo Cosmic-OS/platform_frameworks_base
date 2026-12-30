@@ -97,7 +97,7 @@
 
     <!-- The default tiles to display in QuickSettings after the internet tile split-->
     <string name="quick_settings_tiles_default_split" translatable="false">
-        wifi,bt,cell,cast,dnd,wallet,airplane,rotation,flashlight,battery,alarm,controls,screenrecord
+        wifi,bt,cell,cast,dnd,wallet,airplane,rotation,flashlight,battery,location,hotspot,saver,dark,night,qr_code_scanner,caffeine,reading_mode,nfc,alarm,controls,screenrecord
     </string>
 
     <!-- The default large tiles in Quick Settings after the internet tile split -->
