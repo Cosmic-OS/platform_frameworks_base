@@ -51,6 +51,7 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +62,9 @@ import kotlinx.coroutines.launch
  * With a new [stamp] it says something new, though the island may look the same.
  */
 data class Busy(val key: String, val app: String, val uid: Int, val icon: Drawable?, val name: String, val time: Content?, val share: Float?, val stamp: Long)
+
+/** The time an app writes into its notification itself, and whether it has been seen to run with the clock. */
+private class Count(val text: String, val seconds: Int, val at: Long, val runs: Boolean)
 
 /** Something that has just happened, which the island tells for a moment. With a [note] it is about that notification. */
 class Moment(val key: Any, val icon: Icon, val isColourful: Boolean, val text: String, val share: Float? = null, val note: String? = null)
@@ -98,6 +102,7 @@ constructor(
 
     private val known = LinkedHashSet<Any>()
     private val said = HashMap<String, String>()
+    private val counts = HashMap<String, Count>()
 
     // The tracker doesn't hold on to it.
     private val userObserver = object : UserTracker.Callback {
@@ -121,6 +126,7 @@ constructor(
 
                 override fun onEntryRemoved(entry: NotificationEntry, reason: Int) {
                     said.remove(entry.key)
+                    counts.remove(entry.key)
                     known.remove(entry.key)
                     if (found.remove(entry.key) != null) tell()
                 }
@@ -189,7 +195,8 @@ constructor(
 
         val share = told.progress()?.share
         val runs = told.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && told.`when` != 0L
-        if (wish != Wish.ALWAYS && share == null && !runs && told.category != Notification.CATEGORY_NAVIGATION && !comes(told)) return null
+        val count = count(entry)?.takeIf { it.runs }
+        if (wish != Wish.ALWAYS && share == null && !runs && count == null && told.category != Notification.CATEGORY_NAVIGATION && !comes(told)) return null
         val app = if (before == null) runCatching { context.packageManager.getApplicationInfoAsUser(sbn.packageName, 0, sbn.user) }.getOrNull() else null
         return Busy(
             key = entry.key,
@@ -197,7 +204,7 @@ constructor(
             uid = sbn.uid,
             icon = before?.icon ?: app?.loadUnbadgedIcon(context.packageManager),
             name = before?.name ?: app?.loadLabel(context.packageManager)?.toString() ?: sbn.packageName,
-            time = if (runs) timer(told) else arrival(told)?.let(Content::Text),
+            time = if (runs) timer(told) else (count?.text ?: arrival(told))?.let(Content::Text),
             share = share,
             stamp = sbn.postTime,
         )
@@ -207,6 +214,23 @@ constructor(
         value = Chronometer.Running(EventTime.ClockTime(Instant.ofEpochMilli(told.`when`)), isCountdown = told.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)),
         timeSource = clock,
     )
+
+    /** Recorders and the like may write "00:26" anew every second. A time of day looks the same, but doesn't go that fast. */
+    private fun count(entry: NotificationEntry): Count? {
+        val told = entry.sbn.notification
+        val text = if (told.flags and Notification.FLAG_FOREGROUND_SERVICE == 0) null else {
+            listOf(Notification.EXTRA_TEXT, Notification.EXTRA_TITLE, Notification.EXTRA_SUB_TEXT).firstNotNullOfOrNull { key -> told.extras.getCharSequence(key)?.let { COUNT.find(it)?.value } }
+        }
+        if (text == null) {
+            counts.remove(entry.key)
+            return null
+        }
+        val before = counts[entry.key]
+        val seconds = text.split(':').fold(0) { sum, part -> sum * 60 + part.toInt() }
+        val at = entry.sbn.postTime
+        val runs = before != null && (before.runs || seconds != before.seconds && abs(abs(seconds - before.seconds) - (at - before.at) / 1000f) <= 1.5f)
+        return Count(text, seconds, at, runs).also { counts[entry.key] = it }
+    }
 
     /** How long it takes, how far it is or when it is here, if the notification says so somewhere. */
     private fun arrival(told: Notification): String? {
@@ -305,6 +329,9 @@ constructor(
     private companion object {
         /** As many as there is any use in swiping through. */
         const val MOST = 3
+
+        /** "00:26" or "1:00:26". */
+        val COUNT = Regex("""(?<![\d:])(\d{1,2}:)?\d{1,2}:[0-5]\d(?![\d:]|\s?[ap]\.?m\b)""", RegexOption.IGNORE_CASE)
 
         /** "7:40 pm" or "12 min". */
         val COMES = Regex("""\b(\d{1,2}:\d{2}\s?[ap]\.?m\b|\d{1,3}\s?min(s|utes?)?\b)""", RegexOption.IGNORE_CASE)
