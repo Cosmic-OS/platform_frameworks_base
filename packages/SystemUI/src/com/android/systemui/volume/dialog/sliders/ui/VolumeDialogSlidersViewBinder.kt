@@ -84,7 +84,8 @@ constructor(
                 )
                 floatingSliderViewBinders.fastForEachIndexed { index, sliderComponent ->
                     val sliderContainer = floatingSlidersContainer.getChildAt(index)
-                    if (viewModel.showBlur) {
+                    // Upright sliders bring glass of their own.
+                    if (viewModel.showBlur && !viewModel.isVolumeDialogVertical) {
                         sliderContainer.updateBackground()
                     }
                     bindSlider(sliderComponent, sliderContainer, arrayOf(sliderContainer))
@@ -92,7 +93,7 @@ constructor(
             }
             .launchInTraced("VDSVB#sliders", this)
 
-        if (viewModel.showBlur) {
+        if (viewModel.showBlur && !viewModel.isVolumeDialogVertical) {
             launchTraced("VDSVB#isBlurCurrentlySupported") {
                 windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
                     for (child in floatingSlidersContainer.children) {

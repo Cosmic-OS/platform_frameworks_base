@@ -32,7 +32,7 @@
         android:layout_width="@dimen/volume_dialog_button_size"
         android:layout_height="@dimen/volume_dialog_button_size"
         android:layout_gravity="center"
-        android:background="@drawable/ripple_drawable_20dp"
+        android:background="@drawable/cosmic_volume_button"
         android:contentDescription="@string/accessibility_volume_settings"
         android:scaleType="centerInside"
         android:soundEffectsEnabled="false"

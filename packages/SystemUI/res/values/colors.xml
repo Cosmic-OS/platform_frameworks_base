@@ -292,4 +292,7 @@
 
     <!-- The color of the scrim behind lockscreen which dims the wallpaper. -->
     <color name="lockscreen_behind_scrim_color">@android:color/black</color>
+
+    <!-- Volume settings button, as the glass beside it -->
+    <color name="cosmic_volume_button">#B3F7F7FB</color>
 </resources>

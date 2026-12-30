@@ -20,6 +20,7 @@ import android.view.View
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.cosmic.GlassVolumeTrack
 import com.android.systemui.haptics.slider.SliderHapticFeedbackFilter
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.res.R
@@ -159,6 +161,12 @@ private fun VolumeDialogSlider(
             ),
         stepDistance = 1f,
         track = { sliderState ->
+            if (isVolumeDialogVertical) {
+                val range = sliderState.valueRange
+                val share = (sliderState.value - range.start) / (range.endInclusive - range.start).coerceAtLeast(1f)
+                GlassVolumeTrack(share.coerceIn(0f, 1f), sliderStateModel.icon, !sliderStateModel.isDisabled)
+                return@Slider
+            }
             SliderTrack(
                 sliderState,
                 colors = colors,
@@ -192,6 +200,7 @@ private fun VolumeDialogSlider(
             )
         },
         thumb = { sliderState, interactions ->
+            if (isVolumeDialogVertical) return@Slider Spacer(Modifier.size(1.dp))
             SliderDefaults.Thumb(
                 sliderState = sliderState,
                 interactionSource = interactions,

@@ -32,6 +32,7 @@ import android.view.SurfaceControl
 import android.view.View
 import android.widget.ImageButton
 import androidx.annotation.LayoutRes
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.constraintlayout.motion.widget.MotionScene
@@ -43,6 +44,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.R as internalR
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.ringer.ui.util.VolumeDialogRingerDrawerTransitionListener
@@ -173,6 +175,7 @@ constructor(
 
                     volumeDialogBackgroundView.setIsBlurSupported(supported)
                     ringerBackgroundView.setIsBlurSupported(supported)
+                    ringerBackgroundView.tintAsGlass(supported)
                 }
             }
 
@@ -335,6 +338,12 @@ constructor(
             (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
             (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
         }
+    }
+
+    /** The same glass as the sliders below it. */
+    private fun View.tintAsGlass(isBlurred: Boolean) {
+        val pane = (background as? LayerDrawable)?.getDrawable(1) as? GradientDrawable ?: return
+        pane.setColor(CosmicLook.cardTint(CosmicLook.isNight(context)).copy(alpha = if (isBlurred) 0.5f else 0.9f).toArgb())
     }
 
     private fun startEarlyWakeup() {

@@ -93,7 +93,10 @@ constructor(
                 return true
             }
 
-            return streamModel.stream == DEFAULT_STREAM || streamModel.isDynamic
+            // Cosmic: how loud it rings stands beside how loud it plays.
+            return streamModel.stream == DEFAULT_STREAM ||
+                streamModel.stream == AudioManager.STREAM_RING ||
+                streamModel.isDynamic
         }
 
         return false
