@@ -289,7 +289,7 @@ constructor(
         // Network layouts
         progressBar =
             contentView.requireViewById<ProgressBar>(R.id.wifi_searching_progress).apply {
-                visibility = View.VISIBLE
+                visibility = if (part == InternetPart.MOBILE) View.GONE else View.VISIBLE
             }
 
         // Background drawables
@@ -593,7 +593,10 @@ constructor(
             progressBar.progress = progressBar.max
 
             progressBar.progressTintList =
-                context.getColorStateList(DynamicColorsR.color.materialColorSurfaceContainerHigh)
+                context.getColorStateList(
+                    if (part == InternetPart.ALL) DynamicColorsR.color.materialColorSurfaceContainerHigh
+                    else DynamicColorsR.color.customColorSurfaceEffect1
+                )
         }
     }
 

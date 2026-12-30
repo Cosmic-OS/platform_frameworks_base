@@ -17,6 +17,7 @@
 package com.android.systemui.qs.ui.composable
 
 import android.view.View
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -477,10 +479,14 @@ private fun ContentScope.QuickSettingsContainer(
             }
 
             ShadeBodyState.TileDetails -> {
+                BackHandler(enabled = tileDetails != null) {
+                    containerViewModel.detailsViewModel.closeDetailedView()
+                }
                 TileDetails(
                     modifier =
                         if (ShadeDimens.IsFullWidth) {
-                            Modifier.padding(
+                            Modifier.wrapContentHeight(Alignment.Top)
+                                .padding(
                                     horizontal = QuickSettingsShade.Dimensions.HorizontalPadding,
                                     vertical = QuickSettingsShade.Dimensions.ShortPadding,
                                 )
