@@ -73,8 +73,6 @@ fun OngoingActivityChip(
     model: OngoingActivityChipModel.Active,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
-    /** Kept free at the end, for a camera in the drop. */
-    roomAtEnd: Dp = 0.dp,
 ) {
     val contentDescription =
         when (val icon = model.icon) {
@@ -168,7 +166,7 @@ fun OngoingActivityChip(
         defaultMinSize = false,
         transitionControllerFactory = model.transitionManager?.controllerFactory,
     ) {
-        ChipBody(model, iconViewStore, minWidth = minWidth, modifier = Modifier.padding(end = roomAtEnd))
+        ChipBody(model, iconViewStore, minWidth = minWidth)
     }
 }
 

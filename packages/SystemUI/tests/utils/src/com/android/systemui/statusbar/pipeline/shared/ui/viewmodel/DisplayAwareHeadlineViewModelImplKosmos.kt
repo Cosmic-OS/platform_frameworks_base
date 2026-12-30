@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.content.testableContext
 import com.android.systemui.agenticon.ui.viewmodel.agentIconSuppressionViewModel
 import com.android.systemui.camera.domain.interactor.cameraProtectionInteractor
+import com.android.systemui.cosmic.liveDrops
 import com.android.systemui.display.data.repository.testDisplayId
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
@@ -38,6 +39,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         shadeInteractor,
         cameraProtectionInteractor,
         agentIconSuppressionViewModel = agentIconSuppressionViewModel,
+        liveDrops = liveDrops,
     )
 }
 

@@ -32,7 +32,7 @@ object StatusBarHeadline {
     /** Is the status bar headline enabled */
     @JvmStatic
     inline val isEnabled
-        get() = Flags.statusBarHeadline()
+        get() = true // Cosmic: our live drops are made of it.
 
     /**
      * Called to ensure code is only run when the flag is enabled. This protects users from the

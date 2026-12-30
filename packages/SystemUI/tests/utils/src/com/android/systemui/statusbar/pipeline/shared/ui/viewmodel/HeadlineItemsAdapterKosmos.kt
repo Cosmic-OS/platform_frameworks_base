@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.activity.data.repository.activityManagerRepository
+import com.android.systemui.cosmic.liveDrops
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kairos.kairos
@@ -48,5 +49,6 @@ val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by Kosmos.Fixture 
         activityStarter = activityStarter,
         dumpManager = dumpManager,
         logBuffer = logcatLogBuffer("HeadlineItemsAdapter"),
+        liveDrops = liveDrops,
     )
 }

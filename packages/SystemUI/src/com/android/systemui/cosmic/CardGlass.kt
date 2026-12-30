@@ -17,16 +17,11 @@
 package com.android.systemui.cosmic
 
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Matrix
-import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
-import android.graphics.Shader
 import android.view.View
 import android.view.ViewTreeObserver
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.GlassPane
 
@@ -85,30 +80,20 @@ class CardGlass(private val view: View) {
         return drawn
     }
 
-    /** A card over another app: there is nothing of ours to bend, so it is nearly solid, with the light on its edge. */
+    /** A card over another app. There is nothing of ours to bend, so the system frosts what is there. */
     fun drawPopUp(canvas: Canvas, bounds: Rect, alpha: Int) {
-        val density = view.resources.displayMetrics.density
         val night = CosmicLook.isNight(view.context)
-        val theme = CosmicLook.theme.at(night)
+        val round = minOf(ROUND * view.resources.displayMetrics.density, bounds.height() / 2f)
         val left = bounds.left.toFloat()
         val top = bounds.top.toFloat()
         val right = bounds.right.toFloat()
         val bottom = bounds.bottom.toFloat()
-        val round = minOf(ROUND * density, bounds.height() / 2f)
-        paint.style = Paint.Style.FILL
-        paint.shader = null
-        paint.color = CosmicLook.cardTint(night).toArgb()
-        paint.alpha = (alpha * 0.97f).toInt()
-        canvas.drawRoundRect(left, top, right, bottom, round, round, paint)
-        val half = density / 2
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = density
-        paint.shader = LinearGradient(left, top, left, bottom, theme.accent.copy(alpha = 0.7f).toArgb(), theme.accent.copy(alpha = 0.12f).toArgb(), Shader.TileMode.CLAMP)
-        paint.alpha = alpha
-        canvas.drawRoundRect(left + half, top + half, right - half, bottom - half, round - half, round - half, paint)
+        val tint = CosmicLook.cardTint(night).copy(alpha = if (night) 0.62f else 0.7f)
+        over.draw(canvas, left, top, right, bottom, round, tint, alpha = alpha / 255f)
+        over.light(canvas, left, top, right, bottom, round, alpha / 255f)
     }
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val over = WindowGlass(view)
 
     private companion object {
         /** The corner of a card that stands by itself, in dp. */

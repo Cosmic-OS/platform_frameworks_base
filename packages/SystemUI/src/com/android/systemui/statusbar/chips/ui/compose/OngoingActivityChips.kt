@@ -34,9 +34,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.cosmic.cameraRoom
-import com.android.systemui.cosmic.rememberCamera
-import com.android.systemui.cosmic.roundCamera
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder
@@ -68,20 +65,15 @@ fun OngoingActivityChips(
 
     val activeChips = chips.active
     if (activeChips.isNotEmpty()) {
-        val camera = rememberCamera()
-        val room = cameraRoom(camera)
-        // The most important drop is the one round the camera.
-        val inOrder = if (camera == null) activeChips else activeChips.reversed()
         // For performance reasons, only create the Row if we have chips. See b/401241197.
         Row(
             // The status bar clock will have some end padding so we don't need as much padding
             // at the beginning of the row (but we need more padding between chips)
-            modifier = modifier.roundCamera(camera).fillMaxHeight().padding(start = 4.dp),
+            modifier = modifier.fillMaxHeight().padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            inOrder.forEach {
-                val roomAtEnd = if (it == inOrder.last()) room else 0.dp
+            activeChips.forEach {
                 key(it.key) {
                     val chipModifier =
                         Modifier.sysuiResTag(it.key).onGloballyPositioned { coordinates ->
@@ -105,7 +97,6 @@ fun OngoingActivityChips(
                                 model = it,
                                 iconViewStore = iconViewStore,
                                 modifier = chipModifier,
-                                roomAtEnd = roomAtEnd,
                             )
                         }
                     } else {
@@ -114,7 +105,6 @@ fun OngoingActivityChips(
                                 model = it,
                                 iconViewStore = iconViewStore,
                                 modifier = chipModifier,
-                                roomAtEnd = roomAtEnd,
                             )
                         }
                     }

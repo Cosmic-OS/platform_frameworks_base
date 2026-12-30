@@ -17,13 +17,17 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.Context
+import android.graphics.RectF
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
+import com.android.systemui.cosmic.CosmicLook
+import com.android.systemui.cosmic.LiveDrops
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.headline.ui.model.HeadlineFormat
@@ -31,6 +35,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineFormatModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
@@ -63,6 +68,7 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val cameraProtectionInteractor: CameraProtectionInteractor,
     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
+    private val liveDrops: LiveDrops,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
@@ -79,6 +85,18 @@ constructor(
         iconViewStoreFactory.create(thisDisplayId)
 
     private var briefExpandable: Pair<ActiveNotificationsStore.Key.Individual, Expandable>? = null
+
+    /** Dark accents are for light worlds. In a drop they would be lost. */
+    override val accent: Color
+        get() = CosmicLook.theme.run { if (world.light) world.top else accent }
+
+    override val isPillOpen: Boolean
+        get() = liveDrops.isOpen
+
+    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {
+        liveDrops.from = pillBounds.run { RectF(left, top, right, bottom) }
+        delegateViewModel.onItemClicked(item, expandable)
+    }
 
     override fun iconView(key: String): ImageView? {
         return iconViewStore.iconView(key)
@@ -100,7 +118,10 @@ constructor(
                         isSuppressed ->
                         if (isSuppressed) emptyList() else chips
                     }
-                    .collect { delegateViewModel.updateChips(it) }
+                    .collect { chips ->
+                        delegateViewModel.updateChips(chips)
+                        liveDrops.onShown(chips.mapTo(mutableSetOf()) { it.key.key })
+                    }
             }
             if (NotificationBriefs.isEnabled) {
                 launch {

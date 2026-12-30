@@ -30,4 +30,12 @@
     <string name="cosmic_volume">Media volume</string>
     <!-- What the icon in the brightness slider does, read aloud [CHAR LIMIT=NONE] -->
     <string name="cosmic_adapt_brightness">turn adaptive brightness on or off</string>
+    <!-- In the open drop of a screen recording: where the video goes [CHAR LIMIT=60] -->
+    <string name="cosmic_recording_saved_to">Saved to your videos when you stop</string>
+    <!-- Button that shows what is recorded, such as sound [CHAR LIMIT=14] -->
+    <string name="cosmic_recording_options">Options</string>
+    <!-- Button that ends a screen recording [CHAR LIMIT=14] -->
+    <string name="cosmic_recording_stop">Stop</string>
+    <!-- Button that ends a phone call [CHAR LIMIT=14] -->
+    <string name="cosmic_hang_up">Hang up</string>
 </resources>

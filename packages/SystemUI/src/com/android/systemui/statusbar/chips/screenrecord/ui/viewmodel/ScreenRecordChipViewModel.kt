@@ -148,6 +148,9 @@ constructor(
         interactor.stopRecording()
     }
 
+    /** Stops at once, as asked for in the open drop. */
+    fun stopFromDrop() = stopRecordingFromDialog()
+
     private fun showScreenRecordingToolbar() {
         activityStarter.executeRunnableDismissingKeyguard(
             { screenCaptureUiInteractor.show(ScreenCaptureUiParameters.Record()) },

@@ -22,6 +22,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.shared.model.copy
+import com.android.systemui.cosmic.LiveDrops
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.HeadlineLog
@@ -88,15 +89,17 @@ constructor(
     activityStarter: ActivityStarter,
     dumpManager: DumpManager,
     @HeadlineLog logBuffer: LogBuffer,
+    liveDrops: LiveDrops,
 ) : HeadlineItemsAdapter, FlowDumperImpl(dumpManager) {
 
     private val logger = Logger(logBuffer, TAG)
 
     private val ongoingChips: Flow<List<HeadlineChipItemViewModel>> =
         combine(headlineFormat.formatFlow, ongoingActivityChipsViewModel.chips) { format, chips ->
+            liveDrops.follow(chips.active)
             chips.active
                 .filterNot { it.shouldHide(format) }
-                .map { ongoingActivityChip(it, notifCollection, activityStarter) }
+                .map { ongoingActivityChip(it, notifCollection, activityStarter, liveDrops) }
         }
 
     private fun ActiveChipModel.shouldHide(format: HeadlineFormat): Boolean =
@@ -120,7 +123,7 @@ constructor(
                         }
                         // Show only if not heads-up alerting, and app is not in foreground.
                         .mapIncrementalState { (_, chipData) ->
-                            val mediaChip = mediaChip(chipData.chipInteractor)
+                            val mediaChip = mediaChip(chipData.chipInteractor, liveDrops)
                             val showChip =
                                 combine(
                                     chipData.isHeadsUpShowing,
@@ -175,6 +178,7 @@ private fun ongoingActivityChip(
     chip: ActiveChipModel,
     notifCollection: CommonNotifCollection,
     activityStarter: ActivityStarter,
+    liveDrops: LiveDrops,
 ): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
         key =
@@ -190,12 +194,15 @@ private fun ongoingActivityChip(
         startContents = chip.startContents(),
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
-        clickBehavior = chip.clickBehavior,
+        clickBehavior = liveDrops.behaviour(chip),
         longClickBehavior = chip.longClickBehavior(notifCollection, activityStarter),
         isImportantForPrivacy = chip.isImportantForPrivacy,
     )
 
-private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChipItemViewModel> {
+private fun mediaChip(
+    interactor: State<MediaChipInteractor>,
+    liveDrops: LiveDrops,
+): State<HeadlineChipItemViewModel> {
     val expandable = Expandable.empty()
     // Construct a media chip that tracks [interactor]
     return interactor.map { interactor ->
@@ -203,13 +210,7 @@ private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChi
             interactor,
             expandable,
             clickBehavior =
-                ClickBehavior.ExpandAction { expandable ->
-                    if (StatusBarHeadline.isEnabled) {
-                        interactor.showMediaAlert(expandable)
-                    } else {
-                        interactor.showApplication(expandable)
-                    }
-                },
+                ClickBehavior.ExpandAction { liveDrops.open(interactor.sessionId) },
             longClickBehavior =
                 ClickBehavior.ExpandAction { expandable -> interactor.showApplication(expandable) },
         )

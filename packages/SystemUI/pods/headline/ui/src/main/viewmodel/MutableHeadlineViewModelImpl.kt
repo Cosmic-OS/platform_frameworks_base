@@ -89,4 +89,6 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
     }
 
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)
+
+    override var pillBounds: Rect = Rect.Zero
 }

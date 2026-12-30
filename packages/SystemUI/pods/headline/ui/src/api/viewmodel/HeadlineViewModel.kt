@@ -22,6 +22,7 @@ import android.annotation.RawRes
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.animation.Expandable
@@ -68,6 +69,19 @@ interface HeadlineViewModel {
     fun iconView(key: String): ImageView?
 
     var uiBounds: Rect
+
+    /** Where the pill in front is, in pixels of the window. A card can grow out of it. */
+    var pillBounds: Rect
+        get() = uiBounds
+        set(_) {}
+
+    /** The colour of icons in the pills, or null for the one of their text. */
+    val accent: Color?
+        get() = null
+
+    /** Whether the pill in front has grown into a card, which stands where the pill was. */
+    val isPillOpen: Boolean
+        get() = false
 
     companion object {
         /**
