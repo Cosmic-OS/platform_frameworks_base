@@ -250,10 +250,13 @@ constructor(
         }
     }
 
-    /** Notifies that the bounds of the QuickSettings panel have changed. */
-    fun onPanelShapeInWindowChanged(shape: ShadeScrimShape?) {
+    /**
+     * Notifies that the bounds of the QuickSettings panel have changed, and whether the
+     * notifications may be cut out there.
+     */
+    fun onPanelShapeInWindowChanged(shape: ShadeScrimShape?, coversList: Boolean = true) {
         qsPanelAppearanceInteractor.setQsPanelShape(shape)
-        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shape)
+        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shape.takeIf { coversList })
     }
 
     /** Notifies that the bounds of the shade panel have changed. */

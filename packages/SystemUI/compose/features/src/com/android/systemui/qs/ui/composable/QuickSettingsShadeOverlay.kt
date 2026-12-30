@@ -65,6 +65,7 @@ import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -157,6 +158,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.scene.ui.composable.ShadeDimens
+import com.android.systemui.scene.ui.composable.transitions.NotificationsFadeEnd
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -233,9 +235,33 @@ constructor(
         val animatedBlurRadiusPx: Float by
             animateFloatAsState(targetValue = targetBlurRadiusPx, label = "NSOverlay-blurRadius")
 
+        // The list of notifications is cut out where this panel is. When one panel takes over from
+        // the other in place, that has to wait for the list to have faded.
+        val panelShape = remember { mutableStateOf<ShadeScrimShape?>(null) }
+        val coversList by
+            remember(layoutState) {
+                derivedStateOf {
+                    val state = layoutState.transitionState
+                    when {
+                        state !is TransitionState.Transition ||
+                            !state.isTransitioningBetween(
+                                Overlays.NotificationsShade,
+                                Overlays.QuickSettingsShade,
+                            ) -> true
+                        state.toContent == Overlays.QuickSettingsShade ->
+                            state.progress >= NotificationsFadeEnd
+                        else -> state.progress <= 1f - NotificationsFadeEnd
+                    }
+                }
+            }
+        LaunchedEffect(coversList) {
+            contentViewModel.onPanelShapeInWindowChanged(panelShape.value, coversList)
+        }
+
         // Set the bounds to null when the QuickSettings overlay disappears.
         DisposableEffectWithLifecycle(Unit) {
             onDispose {
+                panelShape.value = null
                 contentViewModel.onPanelShapeInWindowChanged(null)
                 contentViewModel.onShadeOverlayBoundsChanged(null)
             }
@@ -269,13 +295,13 @@ constructor(
                 onScrimClicked = contentViewModel::onScrimClicked,
                 onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
                     contentViewModel.onShadeOverlayBoundsChanged(bounds)
-                    contentViewModel.onPanelShapeInWindowChanged(
+                    panelShape.value =
                         ShadeScrimShape(
                             bounds = ShadeScrimBounds(bounds),
                             topRadius = topRadius.roundToInt(),
                             bottomRadius = bottomRadius.roundToInt(),
                         )
-                    )
+                    contentViewModel.onPanelShapeInWindowChanged(panelShape.value, coversList)
                 },
                 header = {
                     if (contentViewModel.showHeader) {
@@ -903,6 +929,7 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
         VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
         BuildNumber(
             viewModel = buildNumberViewModel,
+            textColor = CosmicLook.current().ink,
             modifier =
                 Modifier.align(Alignment.Start)
                     .padding(start = QuickSettingsShade.Dimensions.HorizontalPadding),
@@ -980,6 +1007,7 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
             BuildNumber(
                 viewModel = buildNumberViewModel,
+                textColor = CosmicLook.current().ink,
                 modifier =
                     Modifier.align(Alignment.Start)
                         .padding(start = QuickSettingsShade.Dimensions.HorizontalPadding),

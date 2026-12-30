@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
 import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
+import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.shade.ui.composable.OverlayScrim
 import kotlin.time.Duration.Companion.milliseconds
@@ -55,3 +56,18 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(durationScale: Double = 1.0
 }
 
 private val DefaultFadeDuration = 100.milliseconds
+
+/** Under the same sky, what one panel shows makes way for what the other does. */
+fun TransitionBuilder.notificationsShadeToQuickSettingsShadeTransition() {
+    spec = tween(durationMillis = BetweenDuration.inWholeMilliseconds.toInt())
+    fractionRange(end = NotificationsFadeEnd) {
+        fade(Notifications.Elements.StackPlaceholder)
+        fade(Notifications.Elements.EmptyShadeContent)
+    }
+    fade(QuickSettingsShade.Elements.Panel)
+}
+
+/** How far that is when the notifications have gone. */
+const val NotificationsFadeEnd = .5f
+
+private val BetweenDuration = 260.milliseconds

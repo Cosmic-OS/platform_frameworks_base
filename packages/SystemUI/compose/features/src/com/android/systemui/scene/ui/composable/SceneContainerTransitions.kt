@@ -48,6 +48,7 @@ import com.android.systemui.scene.ui.composable.transitions.lockscreenToGoneWith
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToNotificationsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToOccludedTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToQuickSettingsOverlayTransition
+import com.android.systemui.scene.ui.composable.transitions.notificationsShadeToQuickSettingsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToQuickSettingsSceneTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSingleShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSplitShadeTransition
@@ -447,6 +448,23 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             }
 
             // Overlay transitions
+
+            from(
+                Overlays.NotificationsShade,
+                to = Overlays.QuickSettingsShade,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
+                cujTag = TAG_EXPAND,
+            ) {
+                notificationsShadeToQuickSettingsShadeTransition()
+            }
+            from(
+                Overlays.QuickSettingsShade,
+                to = Overlays.NotificationsShade,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE,
+                cujTag = TAG_EXPAND,
+            ) {
+                reversed { notificationsShadeToQuickSettingsShadeTransition() }
+            }
 
             to(Overlays.QuickAction) { toQuickActionTransition() }
 

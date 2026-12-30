@@ -23,8 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.Back
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserActionResult.HideOverlay
-import com.android.compose.animation.scene.UserActionResult.ShowOverlay
-import com.android.compose.animation.scene.UserActionResult.ShowOverlay.HideCurrentOverlays
+import com.android.compose.animation.scene.UserActionResult.ReplaceByOverlay
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
@@ -100,9 +99,7 @@ class NotificationsShadeOverlayActionsViewModelTest : SysuiTestCase() {
             enableDualShade(wideLayout = true)
 
             val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
-            assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
-            assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
-                .containsExactly(Overlays.NotificationsShade)
+            assertThat((action as ReplaceByOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
         }
 
     @Test
@@ -111,8 +108,6 @@ class NotificationsShadeOverlayActionsViewModelTest : SysuiTestCase() {
             enableDualShade(wideLayout = false)
 
             val action = actions?.get(Swipe.Down(fromSource = SceneContainerArea.TopEdgeEndHalf))
-            assertThat((action as ShowOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
-            assertThat((action.hideCurrentOverlays as HideCurrentOverlays.Some).overlays)
-                .containsExactly(Overlays.NotificationsShade)
+            assertThat((action as ReplaceByOverlay).overlay).isEqualTo(Overlays.QuickSettingsShade)
         }
 }

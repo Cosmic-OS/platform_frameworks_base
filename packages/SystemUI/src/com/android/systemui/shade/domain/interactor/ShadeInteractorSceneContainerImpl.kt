@@ -165,6 +165,8 @@ constructor(
                 )
                 return
             }
+            // One that is open already hands over to the other, instead of closing before that opens.
+            if (handOver(notificationsMutuallyExclusiveOverlays, Overlays.NotificationsShade, loggingReason, transitionKey)) return
             // Hide all overlays that can not be displayed with the notifications overlay.
             notificationsMutuallyExclusiveOverlays.forEach {
                 sceneInteractor.hideOverlay(
@@ -214,6 +216,8 @@ constructor(
                 )
                 return
             }
+            // One that is open already hands over to the other, instead of closing before that opens.
+            if (handOver(qsMutuallyExclusiveOverlays, Overlays.QuickSettingsShade, loggingReason, transitionKey)) return
             // Hide all overlays that cannot be displayed with the quick settings overlays.
             qsMutuallyExclusiveOverlays.forEach {
                 sceneInteractor.hideOverlay(
@@ -604,6 +608,19 @@ constructor(
                 ShadeMode.Dual -> Overlays.QuickSettingsShade
             }
         }
+
+    private fun handOver(
+        others: Set<OverlayKey>,
+        to: OverlayKey,
+        loggingReason: String,
+        transitionKey: TransitionKey?,
+    ): Boolean {
+        val open = sceneInteractor.currentOverlaysAsState
+        if (to in open) return false
+        val from = others.singleOrNull { it in open } ?: return false
+        sceneInteractor.replaceOverlay(from, to, loggingReason, transitionKey)
+        return true
+    }
 
     private val notificationsMutuallyExclusiveOverlays =
         setOfNotNull(

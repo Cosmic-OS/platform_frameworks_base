@@ -329,6 +329,9 @@ fun Modifier.cosmicGlass(corner: Dp, on: Boolean = false, kind: GlassKind = Glas
 /** The button left in the bar. It does what its panel needs most. Without [onClick] there is nothing to do right now. */
 class BarAction(val icon: Int, val label: Int, val onClick: (() -> Unit)?)
 
+/** Which panel the bar showed last. */
+private var barAt = 0f
+
 /** The bar under your thumb: an action of the panel, the two panels, and settings. */
 @Composable
 fun CosmicBar(
@@ -340,7 +343,14 @@ fun CosmicBar(
     modifier: Modifier = Modifier,
 ) {
     val ink = CosmicLook.cardInk(isSystemInDarkTheme())
-    val at by animateFloatAsState(if (controls) 1f else 0f, spring(0.8f, 380f), label = "panel")
+    val to = if (controls) 1f else 0f
+    // Each panel has its own bar. While one takes over from the other, the mark goes on from where it was.
+    val slide = remember { Animatable(if (skies > 0) barAt else to) }
+    LaunchedEffect(to) {
+        barAt = to
+        slide.animateTo(to, spring(0.85f, 420f))
+    }
+    val at = slide.value
     Row(
         modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp).fillMaxWidth().height(58.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),

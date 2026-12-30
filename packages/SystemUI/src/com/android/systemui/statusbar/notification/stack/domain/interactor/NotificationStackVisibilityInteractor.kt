@@ -122,6 +122,11 @@ constructor(
     ): Flow<Float> =
         when {
             currentScene.showsNotifications() -> flowOf(1f)
+            // One panel takes over from the other in place. Notifications only fade.
+            transitionState.isTransitioningBetween(
+                Overlays.NotificationsShade,
+                Overlays.QuickSettingsShade,
+            ) -> flowOf(1f)
             transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
                 shadeInteractor.shadeExpansionFlow
             Overlays.NotificationsShade in currentOverlays -> flowOf(1f)
