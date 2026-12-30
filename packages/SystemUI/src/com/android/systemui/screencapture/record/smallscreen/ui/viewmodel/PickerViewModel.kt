@@ -36,6 +36,11 @@ interface PickerViewModel<MODEL_TYPE> {
     val selectedIndex: Int
 
     fun onOptionSelected(option: PickerOptionViewModel<MODEL_TYPE>)
+
+    /** The color that was picked in the full color picker and is none of the options, or null. */
+    val ownColor: ComposeColor?
+
+    fun onOwnColorSelected(color: Int)
 }
 
 fun <MODEL_TYPE> PickerViewModel<MODEL_TYPE>.indexOfModel(model: MODEL_TYPE): Int =

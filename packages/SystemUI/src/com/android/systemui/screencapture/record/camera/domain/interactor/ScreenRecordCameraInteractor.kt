@@ -240,8 +240,8 @@ constructor(
     }
 
     fun setBackground(background: CameraBackground) {
-        require(background in cameraBackgrounds || background is CameraBackground.Disabled) {
-            "Only backgrounds from cameraBackgrounds or CameraBackground.Disabled are permitted"
+        require(background !is CameraBackground.Enabled || background.color ushr 24 == 0xFF) {
+            "Only opaque backgrounds are permitted"
         }
         _cameraBackground.value = background
     }

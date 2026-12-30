@@ -64,9 +64,28 @@ constructor(
                 indexOfModel(cameraInteractor.cameraBackground.value),
             )
 
+    override val ownColor: Color? by
+        cameraInteractor.cameraBackground
+            .map { ownColorOf(it) }
+            .hydratedStateOf(
+                "CameraBackgroundColorPickerViewModel#ownColor",
+                ownColorOf(cameraInteractor.cameraBackground.value),
+            )
+
     override fun onOptionSelected(option: PickerOptionViewModel<CameraBackground>) {
         cameraInteractor.setBackground(option.model)
     }
+
+    override fun onOwnColorSelected(color: Int) {
+        cameraInteractor.setBackground(CameraBackground.Enabled(color))
+    }
+
+    private fun ownColorOf(background: CameraBackground): Color? =
+        if (background is CameraBackground.Enabled && indexOfModel(background) == -1) {
+            Color(background.color)
+        } else {
+            null
+        }
 
     @AssistedFactory
     interface Factory {

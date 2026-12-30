@@ -47,9 +47,23 @@ constructor(
                 indexOfModel(markupInteractor.color.value),
             )
 
+    override val ownColor: Color? by
+        markupInteractor.color
+            .map { ownColorOf(it) }
+            .hydratedStateOf(
+                "MarkupColorPickerViewModel#ownColor",
+                ownColorOf(markupInteractor.color.value),
+            )
+
     override fun onOptionSelected(option: PickerOptionViewModel<Int>) {
         markupInteractor.setColor(option.model)
     }
+
+    override fun onOwnColorSelected(color: Int) {
+        markupInteractor.setColor(color)
+    }
+
+    private fun ownColorOf(color: Int): Color? = if (indexOfModel(color) == -1) Color(color) else null
 
     @AssistedFactory
     interface Factory {

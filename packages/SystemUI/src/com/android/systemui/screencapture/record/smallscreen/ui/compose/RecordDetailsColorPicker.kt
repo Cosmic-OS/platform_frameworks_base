@@ -40,8 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.cosmic.hue.Ball
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
@@ -110,6 +114,7 @@ fun RecordDetailsColorItem(
                 10.dp
             }
         }
+    val ball = remember { Ball() }
     Canvas(modifier = modifier) {
         drawCircle(
             color = rimColor,
@@ -118,6 +123,9 @@ fun RecordDetailsColorItem(
             // behind it to avoid border antialiasing artifacts
             style = Stroke(width = selectedOutlineStrokeWidth.toPx()),
         )
-        drawCircle(color = color, radius = colorCircleRadius.toPx())
+        drawIntoCanvas {
+            val radius = colorCircleRadius.toPx()
+            ball.draw(it.nativeCanvas, center.x, center.y, radius, color.toArgb(), density)
+        }
     }
 }

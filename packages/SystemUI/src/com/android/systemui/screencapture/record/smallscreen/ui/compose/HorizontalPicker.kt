@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.record.smallscreen.ui.compose
 
+import android.view.WindowManager
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.rememberTransition
@@ -37,16 +38,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import app.cosmic.hue.ColourDialog
+import app.cosmic.hue.Hues
+import app.cosmic.hue.planetLight
+import app.cosmic.hue.planetOf
 import com.android.compose.modifiers.size
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PickerOptionViewModel
@@ -79,7 +93,14 @@ fun <MODEL_TYPE : Any> HorizontalPicker(
                             onSelected = { viewModel.onOptionSelected(option) },
                             modifier = Modifier.size(48.dp),
                         ) {
-                            Spacer(modifier = Modifier.fillMaxSize().background(option.color))
+                            val context = LocalContext.current
+                            Spacer(
+                                modifier =
+                                    Modifier.fillMaxSize().planetOf(option.color).semantics {
+                                        contentDescription =
+                                            Hues.name(context, option.color.toArgb())
+                                    }
+                            )
                         }
                     }
 
@@ -94,7 +115,62 @@ fun <MODEL_TYPE : Any> HorizontalPicker(
                     }
                 }
             }
+            OwnColorButton(viewModel)
         }
+    }
+}
+
+/** Opens the color picker of the phone, and shows the color that came from there. */
+@Composable
+private fun <MODEL_TYPE : Any> OwnColorButton(viewModel: PickerViewModel<MODEL_TYPE>) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val description = stringResource(app.cosmic.R.string.cosmic_hue_more)
+    val ownColor = viewModel.ownColor
+    val dialog = remember { arrayOfNulls<ColourDialog>(1) }
+    DisposableEffect(viewModel) { onDispose { dialog[0]?.dismiss() } }
+    val open = {
+        if (dialog[0]?.isShowing != true) {
+            val current =
+                ownColor
+                    ?: (viewModel.options.getOrNull(viewModel.selectedIndex)
+                            as? PickerOptionViewModel.Color)
+                        ?.color
+                    ?: Color.Red
+            dialog[0] =
+                ColourDialog(context, description, current.toArgb()) {
+                        viewModel.onOwnColorSelected(it)
+                    }
+                    .apply {
+                        window?.apply {
+                            // The toolbar is in a window above the others, and this belongs on top.
+                            (view.rootView.layoutParams as? WindowManager.LayoutParams)?.let {
+                                setType(it.type)
+                            }
+                            addPrivateFlags(
+                                WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
+                            )
+                        }
+                        show()
+                    }
+        }
+    }
+    CircularSelectableButton(
+        selected = ownColor != null,
+        onSelected = open,
+        onSelectedAgain = open,
+        modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+    ) {
+        Spacer(
+            modifier =
+                if (ownColor != null) {
+                    Modifier.fillMaxSize().planetOf(ownColor)
+                } else {
+                    Modifier.fillMaxSize()
+                        .planetLight()
+                        .background(Brush.sweepGradient(Hues.SPECTRUM.map { Color(it) }))
+                }
+        )
     }
 }
 
@@ -103,6 +179,7 @@ fun CircularSelectableButton(
     selected: Boolean,
     onSelected: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectedAgain: () -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     val rimColor = MaterialTheme.colorScheme.onSurface
@@ -151,7 +228,9 @@ fun CircularSelectableButton(
                 }
                 .clickable(
                     onClick = {
-                        if (!selected) {
+                        if (selected) {
+                            onSelectedAgain()
+                        } else {
                             onSelected()
                         }
                     }
