@@ -139,9 +139,8 @@ constructor(
             }
         }
 
-    // TODO: remove SHOW_ALL_SECTIONS, this redundant method, and peopleHeaderController
-    private val conversationHeaderNodeController: NodeController? =
-        if (RankingCoordinator.SHOW_ALL_SECTIONS) peopleHeaderController else null
+    // Cosmic: people always stand under their own name.
+    private val conversationHeaderNodeController: NodeController? = peopleHeaderController
 
     private companion object {
         private const val TAG = "ConversationCoordinator"

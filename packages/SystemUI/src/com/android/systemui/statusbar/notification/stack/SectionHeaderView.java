@@ -23,6 +23,7 @@ import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -31,6 +32,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
+import com.android.systemui.cosmic.CosmicLook;
 
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
@@ -45,6 +47,7 @@ public class SectionHeaderView extends StackScrollerDecorView {
     private ViewGroup mContents;
     private TextView mLabelView;
     private ImageView mClearAllButton;
+    @ColorInt private int mOnSurface;
     @StringRes @Nullable private Integer mLabelTextId;
     @Nullable private View.OnClickListener mLabelClickListener = null;
     @Nullable private View.OnClickListener mOnClearClickListener = null;
@@ -150,7 +153,17 @@ public class SectionHeaderView extends StackScrollerDecorView {
         mLabelView.setText(resId);
     }
 
+    /** Cosmic: a header stands on the sky itself, which stays dark on a bright phone. */
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        int ink = CosmicLook.INSTANCE.getBackdrop().isReady()
+                ? CosmicLook.skyInk(getContext()) : mOnSurface;
+        if (ink != 0 && mLabelView.getCurrentTextColor() != ink) mLabelView.setTextColor(ink);
+        super.dispatchDraw(canvas);
+    }
+
     void setForegroundColors(@ColorInt int onSurface, @ColorInt int onSurfaceVariant) {
+        mOnSurface = onSurface;
         mLabelView.setTextColor(onSurface);
         mClearAllButton.setImageTintList(ColorStateList.valueOf(onSurfaceVariant));
     }

@@ -124,11 +124,8 @@ public class RankingCoordinator implements Coordinator {
         @Nullable
         @Override
         public NodeController getHeaderNodeController() {
-            // TODO: remove SHOW_ALL_SECTIONS, this redundant method, and mAlertingHeaderController
-            if (SHOW_ALL_SECTIONS) {
-                return mAlertingHeaderController;
-            }
-            return null;
+            // Cosmic: people come first under their own name, so apps need one as well.
+            return mAlertingHeaderController;
         }
     };
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
 import app.cosmic.world.PhoneTheme
 
@@ -62,6 +63,9 @@ object CosmicLook {
 
     /** The theme as it is now, by day or by night. */
     @Composable @ReadOnlyComposable fun current(): PhoneTheme = theme.at(isSystemInDarkTheme())
+
+    /** The colour of text that stands on the sky. */
+    @JvmStatic fun skyInk(context: Context): Int = theme.at(isNight(context)).ink.toArgb()
 
     @JvmStatic fun isNight(context: Context): Boolean = context.resources.configuration.isNightModeActive
 }

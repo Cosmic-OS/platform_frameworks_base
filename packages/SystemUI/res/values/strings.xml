@@ -2045,13 +2045,13 @@
     <string name="notification_section_header_incoming">New</string>
 
     <!-- Section title for notifications that do not vibrate or make noise. [CHAR LIMIT=40] -->
-    <string name="notification_section_header_gentle">Silent</string>
+    <string name="notification_section_header_gentle">Quiet</string>
 
     <!-- Section title for notifications that vibrate or make noise. [CHAR LIMIT=40] -->
-    <string name="notification_section_header_alerting">Notifications</string>
+    <string name="notification_section_header_alerting">Apps</string>
 
     <!-- Section title for conversational notifications. [CHAR LIMIT=40] -->
-    <string name="notification_section_header_conversations">Conversations</string>
+    <string name="notification_section_header_conversations">People</string>
 
     <!-- Section title for highlighted notifications. [CHAR LIMIT=40] -->
     <string name="notification_section_header_highlights">Highlights</string>
