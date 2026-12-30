@@ -36,7 +36,6 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
         container = QuickSettingsShade.Elements.Panel,
         motionSpec = shadeExpansionMotion,
         haptics = revealHaptics,
-        useMechanics = true,
     )
 
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
