@@ -16,11 +16,17 @@
 
 package com.android.systemui.headline.ui.viewmodel
 
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** Adapter to provide the list of [HeadlineChipItemViewModel] coming from the SysUI monolith. */
 interface HeadlineItemsAdapter {
     val chips: Flow<List<HeadlineChipItemViewModel>>
     val hasVisibleHun: Flow<Boolean>
+
+    /** Short news that takes the place of the chips for a moment. */
+    val moments: Flow<List<HeadlineBriefItemViewModel>>
+        get() = flowOf(emptyList())
 }

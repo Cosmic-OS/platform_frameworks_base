@@ -17,6 +17,7 @@
 package com.android.systemui.cosmic
 
 import android.content.testableContext
+import com.android.internal.statusbar.statusBarService
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.plugins.activityStarter
@@ -24,5 +25,5 @@ import com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.screenReco
 import com.android.systemui.statusbar.notification.collection.notifcollection.commonNotifCollection
 
 val Kosmos.liveDrops: LiveDrops by Kosmos.Fixture {
-    LiveDrops(testableContext, commonNotifCollection, activityStarter, { screenRecordChipViewModel }, mediaInteractor)
+    LiveDrops(testableContext, commonNotifCollection, activityStarter, { screenRecordChipViewModel }, mediaInteractor, statusBarService)
 }

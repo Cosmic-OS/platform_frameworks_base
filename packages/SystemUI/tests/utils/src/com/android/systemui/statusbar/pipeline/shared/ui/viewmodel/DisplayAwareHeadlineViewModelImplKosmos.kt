@@ -20,6 +20,7 @@ import android.content.testableContext
 import com.android.systemui.agenticon.ui.viewmodel.agentIconSuppressionViewModel
 import com.android.systemui.camera.domain.interactor.cameraProtectionInteractor
 import com.android.systemui.cosmic.liveDrops
+import com.android.systemui.cosmic.liveIsland
 import com.android.systemui.display.data.repository.testDisplayId
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
@@ -40,6 +41,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         cameraProtectionInteractor,
         agentIconSuppressionViewModel = agentIconSuppressionViewModel,
         liveDrops = liveDrops,
+        liveIsland = liveIsland,
     )
 }
 

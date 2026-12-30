@@ -21,6 +21,8 @@ import android.graphics.RectF
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import app.cosmic.world.PhoneChoices
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
@@ -28,6 +30,7 @@ import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.cosmic.LiveDrops
+import com.android.systemui.cosmic.LiveIsland
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.headline.ui.model.HeadlineFormat
@@ -52,6 +55,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -69,6 +73,7 @@ constructor(
     private val cameraProtectionInteractor: CameraProtectionInteractor,
     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
     private val liveDrops: LiveDrops,
+    private val liveIsland: LiveIsland,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
@@ -89,6 +94,17 @@ constructor(
     /** Dark accents are for light worlds. In a drop they would be lost. */
     override val accent: Color
         get() = CosmicLook.theme.run { if (world.light) world.top else accent }
+
+    override val pillColor: Color
+        get() =
+            when (CosmicLook.choices.island.fill) {
+                PhoneChoices.Fill.THEME -> lerp(NIGHT, accent, 0.13f)
+                PhoneChoices.Fill.CLEAR -> NIGHT.copy(alpha = 0.5f)
+                PhoneChoices.Fill.BLACK -> Color.Black
+            }
+
+    override val litKey: Any?
+        get() = liveIsland.lit
 
     override val isPillOpen: Boolean
         get() = liveDrops.isOpen
@@ -120,40 +136,37 @@ constructor(
                     }
                     .collect { chips ->
                         delegateViewModel.updateChips(chips)
-                        liveDrops.onShown(chips.mapTo(mutableSetOf()) { it.key.key })
+                        val shown = chips.mapTo(mutableSetOf()) { it.key.key }
+                        liveDrops.onShown(shown)
+                        liveIsland.onShown(shown)
                     }
             }
-            if (NotificationBriefs.isEnabled) {
-                launch {
-                    combine(
-                            briefsInteractor.currentBrief,
-                            agentIconSuppressionViewModel.isAgentWhispering,
-                        ) { brief, isSuppressed ->
-                            // TODO: Prototype logic. Alignment with PM/UX needed on relative
-                            //       priority between briefs and whispers.
-                            if (isSuppressed) null else brief
+            launch {
+                combine(
+                        adapter.moments,
+                        if (NotificationBriefs.isEnabled) briefsInteractor.currentBrief else flowOf(null),
+                        agentIconSuppressionViewModel.isAgentWhispering,
+                    ) { moments, brief, isSuppressed ->
+                        // TODO: Prototype logic. Alignment with PM/UX needed on relative
+                        //       priority between briefs and whispers.
+                        when {
+                            isSuppressed -> emptyList()
+                            moments.isNotEmpty() -> moments
+                            else -> listOfNotNull(brief?.let { briefItem(it, expandableFor(it)) })
                         }
-                        .collect { brief ->
-                            delegateViewModel.updateBriefs(
-                                brief?.let {
-                                    val cachedExpandable = briefExpandable
-                                    val expandable =
-                                        if (cachedExpandable?.first != it.key) {
-                                            val newExpandable = Expandable.empty()
-                                            briefExpandable = Pair(it.key, newExpandable)
-                                            newExpandable
-                                        } else {
-                                            cachedExpandable.second
-                                        }
-                                    listOf(briefItem(brief, expandable))
-                                } ?: emptyList()
-                            )
-                        }
-                }
+                    }
+                    .collect { briefs ->
+                        delegateViewModel.updateBriefs(briefs)
+                        liveIsland.onShown(briefs.map { it.key.key })
+                    }
             }
             launch { adapter.hasVisibleHun.collect { delegateViewModel.updateHasVisibleHun(it) } }
         }
     }
+
+    private fun expandableFor(brief: NotificationBriefModel): Expandable =
+        briefExpandable?.takeIf { it.first == brief.key }?.second
+            ?: Expandable.empty().also { briefExpandable = Pair(brief.key, it) }
 
     private fun briefItem(brief: NotificationBriefModel, expandable: Expandable) =
         HeadlineBriefItemViewModel(
@@ -171,6 +184,10 @@ constructor(
                     enqueueOnActivatedScope { briefsInteractor.requestBriefToHeadsUp(brief.key) }
                 },
         )
+
+    private companion object {
+        val NIGHT = Color(0xFF090A11)
+    }
 
     @AssistedFactory
     interface Factory : HeadlineViewModel.Factory {

@@ -79,6 +79,14 @@ interface HeadlineViewModel {
     val accent: Color?
         get() = null
 
+    /** What the pills are filled with, or null for the usual dark. */
+    val pillColor: Color?
+        get() = null
+
+    /** The key of the item that has something new, which a light goes round for. */
+    val litKey: Any?
+        get() = null
+
     /** Whether the pill in front has grown into a card, which stands where the pill was. */
     val isPillOpen: Boolean
         get() = false
@@ -148,6 +156,21 @@ sealed interface HeadlineItemContent {
         data class ImageViewItem(
             val iconKey: String,
             val contentDescription: ContentDescription,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
+
+        /** A picture in a circle, which goes round while [isTurning]. */
+        data class CoverItem(
+            val icon: Icon,
+            val isTurning: Boolean,
+            override val iconBackgroundModel: HeadlineIconBackgroundModel =
+                HeadlineIconBackgroundModel.Default,
+        ) : IconBasedContent
+
+        /** A ring that is filled as far as [share], from 0 to 1. */
+        data class ProgressItem(
+            val share: Float,
             override val iconBackgroundModel: HeadlineIconBackgroundModel =
                 HeadlineIconBackgroundModel.Default,
         ) : IconBasedContent

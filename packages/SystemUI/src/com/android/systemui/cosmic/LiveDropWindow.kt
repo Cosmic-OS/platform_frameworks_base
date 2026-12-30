@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -177,8 +176,10 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
         }
         var touched by remember { mutableIntStateOf(0) }
         LaunchedEffect(touched) {
+            val stays = CosmicLook.choices.island.stays * 1000
+            if (stays == 0) return@LaunchedEffect
             val wish = view.context.getSystemService(AccessibilityManager::class.java)
-            delay(wish.getRecommendedTimeoutMillis(8000, AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT).toLong())
+            delay(wish.getRecommendedTimeoutMillis(stays, AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT).toLong())
             close()
         }
         val way = LocalConfiguration.current.orientation
@@ -232,10 +233,10 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
                         layout(width, height) { placed.place((width - placed.width) / 2, 0) }
                     },
             ) {
-                Inside(told, Modifier.graphicsLayer { alpha = (open.value * 2 - 1).coerceIn(0f, 1f) }) {
+                Inside(told, Modifier.graphicsLayer { alpha = (open.value * 2 - 1).coerceIn(0f, 1f) }, onTouch = { touched++ }) {
                     touched++
                     it.run()
-                    if (it.isEnd) close()
+                    if (it.closes) close()
                 }
             }
         }
@@ -244,7 +245,7 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
     private fun androidx.compose.ui.unit.Density.wide(room: Int): Float = min(room - 32.dp.toPx(), 420.dp.toPx())
 
     @Composable
-    private fun Inside(told: LiveCard, modifier: Modifier, onAction: (LiveAction) -> Unit) {
+    private fun Inside(told: LiveCard, modifier: Modifier, onTouch: () -> Unit, onAction: (LiveAction) -> Unit) {
         val theme = CosmicLook.theme
         val accent = if (theme.world.light) theme.world.top else theme.accent
         val bright = if (told.isRecording) END_BRIGHT else accent
@@ -264,11 +265,8 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
                 }
                 told.time?.let { timeOf(it) }?.let { Text(it, Modifier.padding(start = 12.dp), style = TIME, color = bright, maxLines = 1) }
             }
-            told.progress?.let { share ->
-                Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))) {
-                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(bright))
-                }
-            }
+            told.progress?.let { LiveWay(it, bright, Modifier.padding(top = 16.dp)) }
+            told.track?.let { LiveSeek(it, bright, SMALL, onTouch, Modifier.padding(top = 10.dp)) }
             if (told.actions.isNotEmpty()) {
                 Row(
                     Modifier.padding(top = 16.dp).fillMaxWidth(),

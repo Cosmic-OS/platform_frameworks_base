@@ -29,6 +29,7 @@ import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
 import com.android.systemui.complication.DreamClockTimeComplication
 import com.android.systemui.cosmic.CosmicThemeStartable
+import com.android.systemui.cosmic.LiveIsland
 import com.android.systemui.dagger.qualifiers.PerUser
 import com.android.systemui.dreams.AssistantAttentionMonitor
 import com.android.systemui.dreams.DreamMonitor
@@ -344,6 +345,12 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(CosmicThemeStartable::class)
     abstract fun bindCosmicThemeStartable(impl: CosmicThemeStartable): CoreStartable
+
+    /** Looks for what the island round the camera has to tell. */
+    @Binds
+    @IntoMap
+    @ClassKey(LiveIsland::class)
+    abstract fun bindLiveIsland(impl: LiveIsland): CoreStartable
 
     @Binds
     @IntoMap

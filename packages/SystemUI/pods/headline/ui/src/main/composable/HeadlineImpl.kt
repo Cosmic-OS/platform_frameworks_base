@@ -18,6 +18,7 @@ package com.android.systemui.headline.ui.composable
 
 import android.annotation.IdRes
 import android.content.res.ColorStateList
+import android.graphics.Matrix
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -26,8 +27,13 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -49,6 +55,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,7 +72,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,16 +81,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.SweepGradientShader
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -157,13 +168,13 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.shared.HeadlineContentColor
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.CompactHeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.CompactIconSize
-import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DropColor
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DropGap
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineBriefWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineChipWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OVERSCROLL_TILT
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
@@ -190,8 +201,6 @@ import com.android.systemui.statusbar.ui.common.composable.alignWithCutout
 import java.text.NumberFormat
 import java.util.Locale
 import javax.inject.Inject
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -225,9 +234,11 @@ fun Headline(
     modifier: Modifier = Modifier,
 ) {
     val accent = viewModel.accent
+    val fill = viewModel.pillColor ?: DropColor
+    val litKey = viewModel.litKey
     ContentColorProvider {
         ExtraBoldAwareTextStyleProvider {
-            CompositionLocalProvider(LocalDropAccent provides accent) {
+            CompositionLocalProvider(LocalDropAccent provides accent, LocalDropFill provides fill, LocalLitKey provides litKey) {
             // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
             // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it
             // would cause small horizontal jumps as the layout changes size during transitions.
@@ -411,6 +422,8 @@ fun Headline(
                                 item = item,
                                 onItemClicked = viewModel::onItemClicked,
                                 iconViewStore = viewModel::iconView,
+                                cameraProtectionBounds = viewModel.cameraProtectionBounds,
+                                onPlaced = { viewModel.pillBounds = it },
                             )
                         }
                     }
@@ -458,13 +471,14 @@ private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
         lastGoneTransition?.toContent?.takeIf { it != GoneScene } ?: lastGoneTransition?.fromContent
     val elementKey = otherContent?.let { it as SceneKey }?.toHeadlineItemKey()?.toPillElementKey()
 
+    val fill = LocalDropFill.current
     // Draw the largest possible circle that is centered and fits the max parent constraints.
     Box(modifier.sysuiResTag("headline_gone").fillMaxHeight()) {
         Box(
             Modifier.thenIf(elementKey != null) { Modifier.element(elementKey!!) }
                 .size(0.dp)
                 .align(Alignment.Center)
-                .drawBehind { drawCircle(DropColor) }
+                .drawBehind { drawCircle(fill) }
         )
     }
 }
@@ -474,29 +488,40 @@ private fun ContentScope.HeadlineBriefItemScene(
     item: HeadlineItemViewModel,
     onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
+    cameraProtectionBounds: android.graphics.Rect?,
     modifier: Modifier = Modifier,
+    onPlaced: (Rect) -> Unit = {},
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
-            HeadlinePill(item = item, onItemClicked = onItemClicked) {
-                HeadlineBriefPill(
-                    startContent = {
+    Box(modifier.fillMaxHeight()) {
+        HeadlinePill(
+            item = item,
+            onItemClicked = onItemClicked,
+            modifier =
+                Modifier.align(Alignment.Center).widthIn(max = MaxHeadlineBriefWidth).onGloballyPositioned {
+                    if (!layoutState.isTransitioning()) onPlaced(it.boundsInWindow())
+                },
+        ) {
+            HeadlinePillContentsLayout(
+                startContent = {
+                    CompositionLocalProvider(LocalContentColor provides (LocalDropAccent.current ?: LocalContentColor.current)) {
                         HeadlineItemContents(
                             key = item.key.toStartContentElementKey(),
                             iconViewStore = iconViewStore,
                             contents = item.startContents,
                         )
-                    },
-                    endContent = {
-                        HeadlineItemContents(
-                            key = item.key.toEndContentElementKey(),
-                            iconViewStore = iconViewStore,
-                            contents = item.endContents,
-                            isReversed = true,
-                        )
-                    },
-                )
-            }
+                    }
+                },
+                endContent = {
+                    HeadlineItemContents(
+                        key = item.key.toEndContentElementKey(),
+                        iconViewStore = iconViewStore,
+                        contents = item.endContents,
+                        isReversed = true,
+                    )
+                },
+                cameraProtectionBounds = cameraProtectionBounds,
+                cutout = LocalDisplayCutout.current,
+            )
         }
     }
 }
@@ -518,7 +543,7 @@ private fun ContentScope.HeadlinePill(
     val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
     val shape = RoundedCornerShape(percent = 50)
     Expandable(
-        color = DropColor,
+        color = LocalDropFill.current,
         shape = shape,
         modifier =
             modifier
@@ -526,6 +551,7 @@ private fun ContentScope.HeadlinePill(
                 .sysuiResTag(item.key.key.toString())
                 .clip(shape)
                 .dropRim()
+                .edgeLight(isOn = LocalLitKey.current.let { it != null && it == item.key.key })
                 .combinedClickable(
                     role = Role.Button,
                     enabled = isClickable,
@@ -572,7 +598,6 @@ private fun ContentScope.HeadlineItemScene(
         DropRow(
             hasPrevious = previousItem != null,
             hasNext = nextItem != null,
-            isStill = !layoutState.isTransitioning(),
             modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
             previous = {
                 AnimatableDotIndicator(
@@ -634,34 +659,20 @@ private fun ContentScope.HeadlineItemScene(
 }
 
 /**
- * The drop in front with a small one at each side. Round a camera it stays in the middle, and without one they stand in
- * the middle together. A neck joins each small drop to the big one while they are [isStill].
+ * The pill in front with a small round one at each side. Round a camera it stays in the middle, and without one they stand
+ * in the middle together.
  */
 @Composable
 private fun DropRow(
     hasPrevious: Boolean,
     hasNext: Boolean,
-    isStill: Boolean,
     previous: @Composable () -> Unit,
     next: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     pill: @Composable () -> Unit,
 ) {
     val cutout = LocalDisplayCutout.current
-    val before by animateFloatAsState(if (hasPrevious && isStill) 1f else 0f, spring(1f, 300f))
-    val after by animateFloatAsState(if (hasNext && isStill) 1f else 0f, spring(1f, 300f))
-    var pillStart by remember { mutableIntStateOf(0) }
-    var pillEnd by remember { mutableIntStateOf(0) }
-    val necks =
-        @Composable {
-            Canvas(Modifier) {
-                scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-                    if (before > 0f) neck(pillStart.toFloat(), -1, before)
-                    if (after > 0f) neck(pillEnd.toFloat(), 1, after)
-                }
-            }
-        }
-    Layout(contents = listOf(previous, pill, next, necks), modifier = modifier) { (a, b, c, d), constraints ->
+    Layout(contents = listOf(previous, pill, next), modifier = modifier) { (a, b, c), constraints ->
         val height = constraints.maxHeight
         val side = height + DropGap.roundToPx()
         val isSplit = cutout().location == CutoutLocation.CENTER
@@ -672,46 +683,12 @@ private fun DropRow(
         val small = Constraints.fixed(height, height)
         val first = a.firstOrNull()?.measure(small)
         val last = c.firstOrNull()?.measure(small)
-        val width = start + middle.width + end
-        pillStart = start
-        pillEnd = start + middle.width
-        val bridge = d.first().measure(Constraints.fixed(width, height))
-        layout(width, height) {
+        layout(start + middle.width + end, height) {
             first?.placeRelative(start - side, 0)
             last?.placeRelative(start + middle.width + side - height, 0)
             middle.placeRelative(start, (height - middle.height) / 2)
-            bridge.placeRelative(0, 0)
         }
     }
-}
-
-/** The neck between two drops that are about to become one, at the edge [at] of the big drop. [toward] is 1 or -1. */
-private fun DrawScope.neck(at: Float, toward: Int, amount: Float) {
-    val r = size.height / 2
-    val gap = DropGap.toPx()
-    val angle = 0.72f * amount
-    val from = at - toward * (r - r * cos(angle))
-    val to = at + toward * (gap + r - r * cos(angle))
-    val spread = r * sin(angle)
-    val waist = r * 0.1f * amount
-    val middle = (from + to) / 2
-    val body =
-        Path().apply {
-            moveTo(from, r - spread)
-            quadraticTo(middle, r - waist, to, r - spread)
-            lineTo(to, r + spread)
-            quadraticTo(middle, r + waist, from, r + spread)
-            close()
-        }
-    drawPath(body, DropColor)
-    val edges =
-        Path().apply {
-            moveTo(from, r - spread)
-            quadraticTo(middle, r - waist, to, r - spread)
-            moveTo(from, r + spread)
-            quadraticTo(middle, r + waist, to, r + spread)
-        }
-    drawPath(edges, rimBrush(), style = Stroke(1.dp.toPx()), alpha = amount)
 }
 
 private fun DrawScope.rimBrush() =
@@ -728,11 +705,67 @@ private fun Modifier.dropRim() = drawWithContent {
     drawRoundRect(rimBrush(), cornerRadius = CornerRadius(size.height / 2), style = Stroke(2.dp.toPx()))
 }
 
+/** A light that goes round the edge of a pill with something new. */
+@Composable
+private fun Modifier.edgeLight(isOn: Boolean): Modifier {
+    if (!isOn) return this
+    val color = LocalDropAccent.current ?: Color.White
+    val turn = rememberInfiniteTransition(label = "edge light")
+        .animateFloat(0f, 360f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "turn")
+    return drawWithCache {
+        val colors = listOf(Color.Transparent, color, Color.White, color, Color.Transparent, Color.Transparent)
+        val light = SweepGradientShader(size.center, colors, listOf(0f, 0.16f, 0.24f, 0.32f, 0.48f, 1f))
+        val brush = ShaderBrush(light)
+        val at = Matrix()
+        // The pill is clipped to its shape, so only the inner half of the line shows.
+        val line = Stroke(4.dp.toPx())
+        onDrawWithContent {
+            drawContent()
+            at.setRotate(turn.value, size.width / 2, size.height / 2)
+            light.setLocalMatrix(at)
+            drawRoundRect(brush, cornerRadius = CornerRadius(size.height / 2), style = line)
+        }
+    }
+}
+
+/** A cover that goes round while it plays, and stays where it is when that stops. */
+@Composable
+private fun Cover(content: IconBasedContent.CoverItem, modifier: Modifier) {
+    val painter =
+        when (val icon = content.icon) {
+            is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
+            is Icon.Resource -> painterResource(icon.resId)
+        }
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(content.isTurning) {
+        while (content.isTurning) turn.animateTo(turn.value % 360f + 360f, tween(9000, easing = LinearEasing))
+    }
+    Image(
+        painter = painter,
+        contentDescription = content.icon.contentDescription?.load(),
+        modifier = modifier.graphicsLayer { rotationZ = turn.value }.clip(CircleShape),
+        contentScale = ContentScale.Crop,
+    )
+}
+
+/** How far something is, as a ring. */
+@Composable
+private fun ProgressRing(share: Float, modifier: Modifier) {
+    val color = LocalDropAccent.current ?: LocalContentColor.current
+    val now by animateFloatAsState(share.coerceIn(0f, 1f), spring(1f, 200f), label = "progress")
+    Canvas(modifier.padding(2.dp)) {
+        val line = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(color.copy(alpha = 0.26f), radius = (size.minDimension - line.width) / 2, style = line)
+        inset(line.width / 2) { drawArc(color, -90f, 360f * now, useCenter = false, style = line) }
+    }
+}
+
 /** What a small drop shows of its item: the first icon, or the art of what plays. */
 @Composable
 private fun SmallDropIcon(item: HeadlineItemViewModel, iconViewStore: (key: String) -> ImageView?) {
     when (val content = item.startContents.firstOrNull { it is IconBasedContent } as IconBasedContent?) {
         null -> {}
+        is IconBasedContent.CoverItem -> Cover(content, Modifier.fillMaxSize().padding(4.dp))
         is IconBasedContent.ClippedIconItem -> {
             val painter =
                 when (val icon = content.icon) {
@@ -886,7 +919,7 @@ private fun DotIndicator(
                 this.scaleY = scale.value
             }
             .clip(CircleShape)
-            .background(color = DropColor)
+            .background(color = LocalDropFill.current)
             .dropRim(),
         contentAlignment = Alignment.Center,
     ) {
@@ -961,48 +994,6 @@ private fun HeadlinePillContentsLayout(
             endPlaceable.placeRelative(
                 width - endPlaceable.width - horizontalPadding,
                 (constraints.maxHeight - endPlaceable.height) / 2,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeadlineBriefPill(
-    startContent: @Composable () -> Unit,
-    endContent: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Layout(modifier = modifier, contents = listOf(startContent, endContent)) {
-        measurables,
-        constraints ->
-        check(measurables.size == 2) { "The list passed to Layout.contents should have 2 contents" }
-        check(measurables[0].size == 1) { "HeadlinePill.startContent should emit exactly one node" }
-        check(measurables[1].size == 1) { "HeadlinePill.endContent should emit exactly one node" }
-        check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
-        check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
-
-        val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
-        val centerSize = constraints.maxHeight
-        val maxChildWidth =
-            ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
-        val minChildWidth =
-            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
-        val childConstraints =
-            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
-        val startPlaceable = measurables[0][0].measure(childConstraints)
-        val endPlaceable = measurables[1][0].measure(childConstraints)
-
-        val width = constraints.maxWidth
-
-        layout(width, centerSize) {
-            startPlaceable.placeRelative(
-                horizontalPadding,
-                (centerSize - startPlaceable.height) / 2,
-            )
-            // Start-align end placeable
-            endPlaceable.placeRelative(
-                width - endPlaceable.width - horizontalPadding,
-                (centerSize - endPlaceable.height) / 2,
             )
         }
     }
@@ -1104,6 +1095,8 @@ private fun IconBasedContent(
             is IconBasedContent.AnimatedIconItem -> {
                 AnimatedIcon(content, Modifier.size(iconSize))
             }
+            is IconBasedContent.CoverItem -> Cover(content, Modifier.size(iconSize))
+            is IconBasedContent.ProgressItem -> ProgressRing(content.share, Modifier.size(iconSize))
             is IconBasedContent.DrawableItem -> {
                 key(index) {
                     Image(
@@ -1519,6 +1512,7 @@ object HeadlineDefaults {
     val HeadlineHeight: Dp = StatusBarDimensions.ChipHeight
     val CompactHeadlineHeight: Dp = 30.dp
     val MaxHeadlineChipWidth: Dp = 166.dp
+    val MaxHeadlineBriefWidth: Dp = 232.dp
     val MaxHeadlineCompactChipWidth: Dp = 124.dp
     val CompactIconSize: Dp = 16.dp
     val IconSize: Dp = 20.dp
@@ -1543,3 +1537,9 @@ private enum class IconAnimationState {
 
 /** The colour of icons in the drops, or null for the one of their text. */
 private val LocalDropAccent = compositionLocalOf<Color?> { null }
+
+/** What the drops are filled with. */
+private val LocalDropFill = compositionLocalOf { DropColor }
+
+/** The key of the item a light goes round for. */
+private val LocalLitKey = compositionLocalOf<Any?> { null }

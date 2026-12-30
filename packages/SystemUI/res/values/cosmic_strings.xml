@@ -48,4 +48,8 @@
     <string name="cosmic_charge_until">Charging, full at <xliff:g id="time" example="19:40">%1$s</xliff:g></string>
     <!-- The same, when the battery is full already [CHAR LIMIT=40] -->
     <string name="cosmic_charge_full">Fully charged</string>
+    <!-- Button in the open island that takes the notification away [CHAR LIMIT=14] -->
+    <string name="cosmic_island_clear">Clear</string>
+    <!-- For screen readers: the line in the open island that shows where a song is, and moves it [CHAR LIMIT=NONE] -->
+    <string name="cosmic_island_position"><xliff:g id="position" example="1:20">%1$s</xliff:g> of <xliff:g id="length" example="3:45">%2$s</xliff:g></string>
 </resources>

@@ -18,15 +18,14 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.cosmic.liveDrops
+import com.android.systemui.cosmic.liveIsland
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.log.logcatLogBuffer
-import com.android.systemui.plugins.activityStarter
 import com.android.systemui.statusbar.chips.media.domain.interactor.mediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
-import com.android.systemui.statusbar.notification.collection.notifcollection.commonNotifCollection
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
 
@@ -45,10 +44,9 @@ val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by Kosmos.Fixture 
         mediaChipsInteractor = mediaChipInteractor,
         headsUpNotificationInteractor = headsUpNotificationInteractor,
         kairosNetwork = kairos,
-        notifCollection = commonNotifCollection,
-        activityStarter = activityStarter,
         dumpManager = dumpManager,
         logBuffer = logcatLogBuffer("HeadlineItemsAdapter"),
         liveDrops = liveDrops,
+        liveIsland = liveIsland,
     )
 }

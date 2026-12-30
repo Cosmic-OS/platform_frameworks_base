@@ -191,9 +191,9 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
 
         val startContents = actualModel.startContents[0]
         assertThat(startContents)
-            .isInstanceOf(HeadlineItemContent.IconBasedContent.ClippedIconItem::class.java)
+            .isInstanceOf(HeadlineItemContent.IconBasedContent.CoverItem::class.java)
         assertThat(
-                (startContents as HeadlineItemContent.IconBasedContent.ClippedIconItem)
+                (startContents as HeadlineItemContent.IconBasedContent.CoverItem)
                     .icon
                     .contentDescription
             )

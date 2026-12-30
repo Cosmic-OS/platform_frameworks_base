@@ -16,14 +16,20 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import app.cosmic.world.PhoneChoices
+import app.cosmic.world.PhoneTheme
 import com.android.internal.logging.InstanceId
 import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.shared.model.copy
+import com.android.systemui.cosmic.Busy
 import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.cosmic.LiveDrops
+import com.android.systemui.cosmic.LiveIsland
+import com.android.systemui.cosmic.Moment
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.HeadlineLog
@@ -35,6 +41,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kairos.BuildScope
@@ -54,7 +61,6 @@ import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
-import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
@@ -65,7 +71,6 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Ch
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
-import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
@@ -73,6 +78,7 @@ import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
@@ -86,11 +92,10 @@ constructor(
     mediaChipsInteractor: HeadlineMediaChipsInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     kairosNetwork: KairosNetwork,
-    notifCollection: CommonNotifCollection,
-    activityStarter: ActivityStarter,
     dumpManager: DumpManager,
     @HeadlineLog logBuffer: LogBuffer,
     liveDrops: LiveDrops,
+    liveIsland: LiveIsland,
 ) : HeadlineItemsAdapter, FlowDumperImpl(dumpManager) {
 
     private val logger = Logger(logBuffer, TAG)
@@ -105,9 +110,39 @@ constructor(
             chips.active
                 .filterNot { it.shouldHide(format) }
                 // Recording and sharing are always told.
-                .filter { chosen.drops || it.notificationKey == null }
-                .map { ongoingActivityChip(it, notifCollection, activityStarter, liveDrops) }
+                .filter { it.notificationKey == null || chosen.drops && chosen.island.tellsLive(it) }
+                .map { ongoingActivityChip(it, liveDrops) }
         }
+
+    private fun PhoneChoices.Island.tellsLive(chip: ActiveChipModel): Boolean =
+        tells(PhoneChoices.News.LIVE) && chip.managingPackageName?.let(::wish) != PhoneChoices.Wish.NEVER
+
+    /** Which of the apps that are busy with something are open, among those that were asked about. */
+    private val openApps: Flow<Pair<Set<Int>, Set<Int>>> =
+        liveIsland.busy
+            .map { apps -> apps.map { it.uid }.toSet() }
+            .distinctUntilChanged()
+            .flatMapLatestConflated { asked ->
+                if (asked.isEmpty()) {
+                    flowOf(asked to emptySet<Int>())
+                } else {
+                    combine(asked.map { uid -> activityManagerRepo.createIsAppVisibleFlow(uid, logger, TAG).map { isOpen -> uid.takeIf { isOpen } } }) { open ->
+                        asked to open.filterNotNull().toSet()
+                    }
+                }
+            }
+
+    /** What an app shows itself needs no place in the status bar. */
+    private val busyChips: Flow<List<HeadlineChipItemViewModel>> =
+        combine(liveIsland.busy, openApps) { apps, (asked, open) ->
+            liveDrops.followBusy(apps)
+            apps.filter { it.uid in asked && it.uid !in open }.map { busyChip(it, liveDrops) }
+        }
+
+    override val moments: Flow<List<HeadlineBriefItemViewModel>> =
+        homeStatusBarVisibilityInteractor.canShowHeadline
+            .flatMapLatestConflated { canShow -> if (canShow) liveIsland.moment else flowOf(null) }
+            .map { listOfNotNull(it?.let { moment -> momentItem(moment, liveDrops) }) }
 
     private fun ActiveChipModel.shouldHide(format: HeadlineFormat): Boolean =
         isHidden || (format == HeadlineFormat.EXPANDED && isShowingHeadsUp)
@@ -152,8 +187,11 @@ constructor(
             .dumpWhileCollecting("mediaChips")
 
     private val activeChips: Flow<List<HeadlineChipItemViewModel>> =
-        combine(ongoingChips, mediaChips, CosmicLook.chosen) { ongoing, media, chosen ->
-            if (chosen.drops) ongoing + media else ongoing
+        combine(ongoingChips, busyChips, mediaChips, CosmicLook.chosen) { ongoing, busy, media, chosen ->
+            val told = ongoing.mapTo(mutableSetOf()) { it.key.key }
+            val hasMusic = chosen.drops && chosen.island.tells(PhoneChoices.News.MUSIC)
+            val turns = chosen.island.turns && CosmicLook.theme.motion != PhoneTheme.Motion.STILL
+            ongoing + busy.filter { it.key.key !in told } + if (hasMusic) media.map { if (turns) it else it.withStillCover() } else emptyList()
         }
 
     override val chips: Flow<List<HeadlineChipItemViewModel>> =
@@ -183,10 +221,41 @@ constructor(
 
 private const val TAG = "HeadlineItemsAdapterImpl"
 
+private fun HeadlineChipItemViewModel.withStillCover() =
+    copy(startContents = startContents.map { if (it is IconBasedContent.CoverItem) it.copy(isTurning = false) else it })
+
+private fun busyChip(app: Busy, liveDrops: LiveDrops): HeadlineChipItemViewModel =
+    HeadlineChipItemViewModel(
+        key = HeadlineItemKey.HeadlineChipItemKey(key = app.key, cujTag = "notif:${app.app}"),
+        startContents =
+            listOf(
+                app.icon?.let { IconBasedContent.DrawableItem(it, ContentDescription.Loaded(app.name)) }
+                    ?: IconBasedContent.ImageViewItem(app.key, ContentDescription.Loaded(app.name))
+            ),
+        endContents = listOfNotNull(app.time?.toHeadlineContent() ?: app.share?.let { IconBasedContent.ProgressItem(it) }),
+        expandable = Expandable.empty(),
+        clickBehavior = ClickBehavior.ExpandAction { liveDrops.touch(app.key, isHeld = false, liveDrops.appOf(app.key)) },
+        longClickBehavior = ClickBehavior.ExpandAction { liveDrops.touch(app.key, isHeld = true, liveDrops.appOf(app.key)) },
+    )
+
+private fun momentItem(moment: Moment, liveDrops: LiveDrops): HeadlineBriefItemViewModel {
+    val icon = (moment.icon as? Icon.Loaded)?.takeIf { moment.isColourful }
+    return HeadlineBriefItemViewModel(
+        key = HeadlineItemKey.HeadlineBriefItemKey(moment.key),
+        // An app's icon has colours of its own, which a tint would take away.
+        startContents = listOf(icon?.let { IconBasedContent.DrawableItem(it.drawable, ContentDescription.Loaded(null)) } ?: IconBasedContent.IconItem(moment.icon)),
+        endContents =
+            listOfNotNull(
+                TextBasedContent.TextItem(Text.Loaded(moment.text)),
+                moment.share?.let { IconBasedContent.ProgressItem(it) },
+            ),
+        expandable = Expandable.empty(),
+        clickBehavior = moment.note?.let { note -> ClickBehavior.ExpandAction { liveDrops.open(note, isGlimpse = true) } } ?: ClickBehavior.None,
+    )
+}
+
 private fun ongoingActivityChip(
     chip: ActiveChipModel,
-    notifCollection: CommonNotifCollection,
-    activityStarter: ActivityStarter,
     liveDrops: LiveDrops,
 ): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
@@ -204,7 +273,7 @@ private fun ongoingActivityChip(
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
         clickBehavior = liveDrops.behaviour(chip),
-        longClickBehavior = chip.longClickBehavior(notifCollection, activityStarter),
+        longClickBehavior = chip.longClickBehavior(liveDrops),
         isImportantForPrivacy = chip.isImportantForPrivacy,
     )
 
@@ -219,9 +288,13 @@ private fun mediaChip(
             interactor,
             expandable,
             clickBehavior =
-                ClickBehavior.ExpandAction { liveDrops.open(interactor.sessionId) },
+                ClickBehavior.ExpandAction { expandable ->
+                    liveDrops.touch(interactor.sessionId, isHeld = false) { interactor.showApplication(expandable) }
+                },
             longClickBehavior =
-                ClickBehavior.ExpandAction { expandable -> interactor.showApplication(expandable) },
+                ClickBehavior.ExpandAction { expandable ->
+                    liveDrops.touch(interactor.sessionId, isHeld = true) { interactor.showApplication(expandable) }
+                },
         )
     }
 }
@@ -235,8 +308,9 @@ private fun mediaChip(
     val contentDescription = ContentDescription.Loaded(interactor.contentDescription)
     val startContent =
         interactor.background?.let { artwork ->
-            IconBasedContent.ClippedIconItem(
-                icon = artwork.copy(contentDescription = contentDescription)
+            IconBasedContent.CoverItem(
+                icon = artwork.copy(contentDescription = contentDescription),
+                isTurning = interactor.state == MediaSessionState.Playing,
             )
         }
             ?: IconBasedContent.IconItem(
@@ -260,22 +334,10 @@ private fun mediaChip(
     )
 }
 
-private fun ActiveChipModel.longClickBehavior(
-    notifCollection: CommonNotifCollection,
-    activityStarter: ActivityStarter,
-): ClickBehavior {
-    return notificationKey?.let { notifKey ->
-        val entry = notifCollection.getEntry(notifKey)
-        val pendingIntent = entry?.sbn?.notification?.contentIntent
-        if (pendingIntent != null) {
-            ClickBehavior.ExpandAction {
-                activityStarter.postStartActivityDismissingKeyguard(pendingIntent)
-            }
-        } else {
-            ClickBehavior.None
-        }
+private fun ActiveChipModel.longClickBehavior(liveDrops: LiveDrops): ClickBehavior =
+    notificationKey?.let { key ->
+        liveDrops.appOf(key)?.let { app -> ClickBehavior.ExpandAction { liveDrops.touch(key, isHeld = true, app) } }
     } ?: ClickBehavior.None
-}
 
 private fun ActiveChipModel.startContents(): List<HeadlineItemContent> =
     icon?.toHeadlineIcon(colors.toHeadlineIconBackgroundModel())?.let { listOf(it) } ?: emptyList()

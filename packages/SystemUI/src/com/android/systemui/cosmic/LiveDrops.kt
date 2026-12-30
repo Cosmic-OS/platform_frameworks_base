@@ -23,11 +23,17 @@ import android.content.Context
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.RemoteException
+import android.service.notification.NotificationStats
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
+import app.cosmic.world.PhoneChoices
+import com.android.internal.statusbar.IStatusBarService
+import com.android.internal.statusbar.NotificationVisibility
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -44,7 +50,17 @@ import dagger.Lazy
 import javax.inject.Inject
 
 /** Something to press in an open drop. Without a [label] it is a round button with its [icon], bigger if it [isMain]. */
-class LiveAction(val label: String?, val icon: Icon? = null, val isEnd: Boolean = false, val isMain: Boolean = false, val run: () -> Unit)
+class LiveAction(
+    val label: String?,
+    val icon: Icon? = null,
+    val isEnd: Boolean = false,
+    val isMain: Boolean = false,
+    val closes: Boolean = isEnd,
+    val run: () -> Unit,
+)
+
+/** Where what plays is, in milliseconds. Without [seek] it can't be moved. */
+class LiveTrack(val position: Long, val duration: Long, val seek: ((Long) -> Unit)?)
 
 /** What an open drop says. */
 class LiveCard(
@@ -53,9 +69,10 @@ class LiveCard(
     val picture: Drawable?,
     val symbol: Icon?,
     val time: OngoingActivityChipModel.Content?,
-    val progress: Float?,
+    val progress: LiveProgress?,
     val actions: List<LiveAction>,
     val isRecording: Boolean = false,
+    val track: LiveTrack? = null,
     val open: () -> Unit,
 )
 
@@ -69,13 +86,18 @@ constructor(
     private val activityStarter: ActivityStarter,
     private val recorder: Lazy<ScreenRecordChipViewModel>,
     private val media: MediaInteractor,
+    private val statusBar: IStatusBarService,
 ) {
     /** Where the drop that was touched is, in pixels of the screen. */
     var from = RectF()
 
     // An app may change what its card says without its drop looking any different.
     private var active by mutableStateOf(emptyList<OngoingActivityChipModel.Active>(), neverEqualPolicy())
+    private var busy by mutableStateOf(emptyList<Busy>(), neverEqualPolicy())
     private var window: LiveDropWindow? = null
+
+    /** Whether the open card is about something the island told for a moment, and stays though the island is over it. */
+    private var isGlimpse = false
 
     /** Whether a card stands where the drop was. */
     var isOpen by mutableStateOf(false)
@@ -84,16 +106,31 @@ constructor(
         active = chips
     }
 
+    /** The same for what apps are busy with. */
+    fun followBusy(apps: List<Busy>) {
+        busy = apps
+    }
+
+    /** What touching or holding the drop of [id] does: one opens its card and the other its [app], if there is one. */
+    fun touch(id: Any, isHeld: Boolean, app: (() -> Unit)?) {
+        if (app == null || (CosmicLook.choices.island.tap == PhoneChoices.Tap.CARD) != isHeld) open(id) else app()
+    }
+
+    /** What opens the app that the notification called [key] is from. */
+    fun appOf(key: String): (() -> Unit)? =
+        notifications.getEntry(key)?.sbn?.notification?.contentIntent?.let { { activityStarter.postStartActivityDismissingKeyguard(it) } }
+
     /** What a touch on [chip] does. Drops that ask something first, such as whether to stop sharing, keep doing so. */
     fun behaviour(chip: OngoingActivityChipModel.Active): ClickBehavior =
         if (chip.clickBehavior !is ClickBehavior.None && (chip.notificationKey != null || chip.key == ScreenRecordChipViewModel.KEY)) {
-            ClickBehavior.ExpandAction { open(chip.id) }
+            ClickBehavior.ExpandAction { touch(chip.id, isHeld = false, chip.notificationKey?.let(::appOf)) }
         } else {
             chip.clickBehavior
         }
 
-    fun open(id: Any) {
+    fun open(id: Any, isGlimpse: Boolean = false) {
         window?.let { return it.close() }
+        this.isGlimpse = isGlimpse
         val opened = LiveDropWindow(context, this, id, RectF(from))
         opened.setOnDismissListener {
             isOpen = false
@@ -105,12 +142,13 @@ constructor(
 
     /** Closes the open drop if what it was about is over, or the status bar is covered. */
     fun onShown(ids: Set<Any>) {
-        window?.let { if (it.id !in ids) it.close() }
+        window?.let { if (!isGlimpse && it.id !in ids) it.close() }
     }
 
     fun card(id: Any): LiveCard? =
-        active.firstOrNull { it.id == id }?.let { if (it.key == ScreenRecordChipViewModel.KEY) recording(it) else notification(it) }
+        active.firstOrNull { it.id == id }?.let { if (it.key == ScreenRecordChipViewModel.KEY) recording(it) else notification(it.notificationKey, it.content) }
             ?: media.sessions.firstOrNull { it.key == id }?.let(::playing)
+            ?: notification(id as? String, busy.firstOrNull { it.key == id }?.time)
 
     private val OngoingActivityChipModel.Active.id: Any get() = notificationKey ?: key
 
@@ -132,8 +170,8 @@ constructor(
         )
     }
 
-    private fun notification(chip: OngoingActivityChipModel.Active): LiveCard? {
-        val sbn = notifications.getEntry(chip.notificationKey ?: return null)?.sbn ?: return null
+    private fun notification(key: String?, time: OngoingActivityChipModel.Content?): LiveCard? {
+        val sbn = notifications.getEntry(key ?: return null)?.sbn ?: return null
         val told = sbn.notification
         val extras = told.extras
         val apps = context.packageManager
@@ -142,21 +180,25 @@ constructor(
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.ifBlank { null } ?: app?.loadLabel(apps)?.toString().orEmpty()
         // What a clock or a workout measures, such as "Timer".
         val measured = extras.getParcelableArrayList("android.metrics", Bundle::class.java)?.firstOrNull()?.getCharSequence("label")
-        val most = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
         val hangUp = extras.getParcelable(Notification.EXTRA_HANG_UP_INTENT, PendingIntent::class.java)
         val actions = told.actions.orEmpty()
             // An answer needs a keyboard, and the card in the drawer has one.
             .filter { it.actionIntent != null && it.remoteInputs.isNullOrEmpty() && it.actionIntent != hangUp }
-            .take(if (hangUp != null) 1 else 3)
+            .take(if (hangUp != null) 1 else if (sbn.isClearable) 2 else 3)
             .map { action -> LiveAction(action.title?.toString().orEmpty()) { send(action.actionIntent) } }
+        val end = when {
+            hangUp != null -> LiveAction(context.getString(R.string.cosmic_hang_up), isEnd = true) { send(hangUp) }
+            sbn.isClearable -> LiveAction(context.getString(R.string.cosmic_island_clear), closes = true) { clear(sbn) }
+            else -> null
+        }
         return LiveCard(
             title = title,
             text = (extras.getCharSequence(Notification.EXTRA_TEXT) ?: measured ?: app?.loadLabel(apps))?.toString()?.ifBlank { null }.takeIf { it != title },
             picture = picture,
             symbol = null,
-            time = chip.content,
-            progress = if (most > 0) (extras.getInt(Notification.EXTRA_PROGRESS) / most.toFloat()).coerceIn(0f, 1f) else null,
-            actions = if (hangUp == null) actions else actions + LiveAction(context.getString(R.string.cosmic_hang_up), isEnd = true) { send(hangUp) },
+            time = time,
+            progress = told.progress(context, sbn.userId),
+            actions = actions + listOfNotNull(end),
             open = { told.contentIntent?.let(activityStarter::postStartActivityDismissingKeyguard) },
         )
     }
@@ -170,12 +212,28 @@ constructor(
             picture = art,
             symbol = if (art == null) session.appIconModel.appIcon else null,
             time = null,
-            progress = if (session.durationMs > 0) (session.positionMs / session.durationMs.toFloat()).coerceIn(0f, 1f) else null,
+            progress = null,
             actions = buttons.mapIndexedNotNull { index, button ->
                 (button as? MediaActionModel.Action)?.run { onClick?.let { LiveAction(null, icon, isMain = index == 1, run = it) } }
             },
+            track = if (session.durationMs <= 0) null else LiveTrack(
+                position = session.positionMs.coerceIn(0, session.durationMs),
+                duration = session.durationMs,
+                seek = if (session.canBeScrubbed) { to -> media.seek(session.key, to) } else null,
+            ),
             open = { session.onClick(null) },
         )
+    }
+
+    private fun clear(sbn: StatusBarNotification) {
+        val place = NotificationVisibility.obtain(sbn.key, 0, 1, true)
+        try {
+            statusBar.onNotificationClear(
+                sbn.packageName, sbn.user.identifier, sbn.key, NotificationStats.DISMISSAL_OTHER, NotificationStats.DISMISS_SENTIMENT_NEUTRAL, place, false,
+            )
+        } catch (gone: RemoteException) {
+            Log.w("LiveDrops", "The notification stays", gone)
+        }
     }
 
     private fun send(intent: PendingIntent) {
