@@ -34,7 +34,6 @@ import android.os.Handler;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.Slog;
-import android.util.TypedValue;
 import android.view.View;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
@@ -80,14 +79,18 @@ class UserSwitchingDialog extends BaseUserSwitchingDialog {
             imageView.setImageBitmap(getUserIconRounded());
         }
 
+        final int accent = UserSwitchingSky.accentOf(getContext(), mNewUser.id);
+        final View container = findViewById(R.id.outer_container);
+        if (container != null && imageView != null) {
+            container.setBackground(new UserSwitchingSky(container, imageView, accent));
+        }
+
         final ImageView progressCircular = findViewById(R.id.progress_circular);
         if (progressCircular != null) {
             if (mDisableAnimations) {
                 progressCircular.setVisibility(View.GONE);
             } else {
-                final TypedValue value = new TypedValue();
-                getContext().getTheme().resolveAttribute(R.attr.colorAccentPrimary, value, true);
-                progressCircular.setColorFilter(value.data);
+                progressCircular.setColorFilter(accent);
             }
         }
     }
