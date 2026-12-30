@@ -17,10 +17,12 @@
 package com.android.systemui.scene.ui.composable
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -61,6 +63,9 @@ import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
 import com.android.mechanics.compose.modifier.motionDriver
 import com.android.mechanics.compose.modifier.rememberMotionDriverState
+import com.android.systemui.cosmic.CosmicColors
+import com.android.systemui.cosmic.CosmicLook
+import com.android.systemui.cosmic.CosmicSky
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
@@ -125,7 +130,7 @@ fun ContentScope.OverlayPanel(
         }
 
         if (!isFullWidth) {
-            header()
+            CosmicColors(glass = false) { header() }
         }
     }
 }
@@ -233,13 +238,24 @@ private fun ContentScope.Panel(
         modifier =
             modifier
                 .disableSwipesWhenScrolling()
-                .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
+                .verticalExpandContainerBackground(
+                    // One that floats is a sheet of the theme, clear enough to show the blur behind.
+                    if (header != null) Colors.panelBackground(enableTransparency)
+                    else CosmicLook.cardTint(isSystemInDarkTheme()).copy(alpha = if (enableTransparency) 0.82f else 1f),
+                    spec,
+                )
                 .consumePanelTaps()
     ) {
-        Column {
-            header?.invoke()
-            content()
+        // Across the whole screen a panel stands under the theme's own sky.
+        if (header != null) {
+            CosmicSky(Modifier.matchParentSize())
+            Column(Modifier.fillMaxHeight()) {
+                CosmicColors(onSky = true) { header() }
+                CosmicColors { content() }
+            }
+            return@Box
         }
+        CosmicColors(glass = false) { Column { content() } }
     }
 }
 

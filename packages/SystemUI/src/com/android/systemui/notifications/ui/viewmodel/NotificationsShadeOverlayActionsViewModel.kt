@@ -38,6 +38,11 @@ class NotificationsShadeOverlayActionsViewModel @AssistedInject constructor() :
             mapOf(
                 Swipe.Up to HideOverlay(Overlays.NotificationsShade),
                 Back to HideOverlay(Overlays.NotificationsShade),
+                Swipe.Start to
+                    ShowOverlay(
+                        Overlays.QuickSettingsShade,
+                        hideCurrentOverlays = HideCurrentOverlays.Some(Overlays.NotificationsShade),
+                    ),
                 Swipe.Down(fromSource = TopEdgeEndHalf) to
                     ShowOverlay(
                         Overlays.QuickSettingsShade,

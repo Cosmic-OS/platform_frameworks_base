@@ -83,6 +83,8 @@ fun Toolbar(
     viewModel: ToolbarViewModel,
     isFullyVisible: () -> Boolean,
     modifier: Modifier = Modifier,
+    /** Whether editing and settings are in a bar below, and not needed here. */
+    hasBarBelow: Boolean = false,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         val securityInfoCollapsed = viewModel.securityInfoShowCollapsed
@@ -98,6 +100,7 @@ fun Toolbar(
                         animatedContentScope = this@AnimatedContent,
                         viewModel = viewModel,
                         isFullyVisible = isFullyVisible,
+                        hasBarBelow = hasBarBelow,
                     )
                 } else {
                     SecurityInfo(
@@ -140,6 +143,7 @@ private fun SharedTransitionScope.StandardToolbarLayout(
     animatedContentScope: AnimatedContentScope,
     viewModel: ToolbarViewModel,
     isFullyVisible: () -> Boolean,
+    hasBarBelow: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier) {
@@ -151,16 +155,18 @@ private fun SharedTransitionScope.StandardToolbarLayout(
             useIconColorProtection = true,
         )
 
-        // Edit mode button
-        val editModeButtonViewModel =
-            rememberViewModel("Toolbar") { viewModel.editModeButtonViewModelFactory.create() }
-        EditModeButton(editModeButtonViewModel, isVisible = isFullyVisible())
+        if (!hasBarBelow) {
+            // Edit mode button
+            val editModeButtonViewModel =
+                rememberViewModel("Toolbar") { viewModel.editModeButtonViewModelFactory.create() }
+            EditModeButton(editModeButtonViewModel, isVisible = isFullyVisible())
 
-        // Settings button
-        IconButton(
-            model = viewModel.settingsButtonViewModel,
-            modifier = Modifier.sysuiResTag("settings_button_container"),
-        )
+            // Settings button
+            IconButton(
+                model = viewModel.settingsButtonViewModel,
+                modifier = Modifier.sysuiResTag("settings_button_container"),
+            )
+        }
 
         // Security info button
         SecurityInfo(

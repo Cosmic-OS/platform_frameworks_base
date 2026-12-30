@@ -23,6 +23,7 @@ import android.provider.Settings
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.IntRect
+import app.cosmic.world.PhoneTheme
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
@@ -50,11 +51,13 @@ import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.phone.domain.interactor.ShadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
+import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryInteractor
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.CarrierTextInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModelKairos
+import com.android.systemui.statusbar.policy.domain.interactor.NextAlarmInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.EmptySystemStatusIconBlockListInteractor
@@ -102,6 +105,8 @@ constructor(
     val agentIconComposer: AgentIcon,
     val agentIconViewModel: AgentIconViewModel,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
+    nextAlarmInteractor: NextAlarmInteractor,
+    batteryInteractor: BatteryInteractor,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {
 
@@ -272,6 +277,38 @@ constructor(
         activityStarter.postStartActivityDismissingKeyguard(
             Intent(Settings.ACTION_WIRELESS_SETTINGS),
             0,
+        )
+    }
+
+    /** When the next alarm rings, or null if none is set. */
+    val nextAlarmTime: Long? by
+        nextAlarmInteractor.nextAlarmTime.hydratedStateOf(
+            traceName = "nextAlarmTime",
+            initialValue = null,
+        )
+
+    /** How full the battery is, or null as long as nobody knows. */
+    val batteryLevel: Int? by
+        batteryInteractor.level.hydratedStateOf(traceName = "batteryLevel", initialValue = null)
+
+    /** How full the battery is while it is being charged, or null while it isn't. */
+    val chargingLevel: Int? by
+        combine(batteryInteractor.level, batteryInteractor.isCharging) { level, isCharging ->
+                level.takeIf { isCharging }
+            }
+            .hydratedStateOf(traceName = "chargingLevel", initialValue = null)
+
+    fun onSettingsClicked() {
+        activityStarter.postStartActivityDismissingKeyguard(Intent(Settings.ACTION_SETTINGS), 0)
+    }
+
+    /** Asks the home screen, which is where themes are changed, for another one. */
+    fun onThemeChosen(id: String) {
+        Settings.Secure.putStringForUser(
+            context.contentResolver,
+            PhoneTheme.ASKED,
+            id,
+            ActivityManager.getCurrentUser(),
         )
     }
 

@@ -48,6 +48,14 @@ constructor(private val editModeViewModel: EditModeViewModel) : UserActionsViewM
                     } else {
                         put(Back, hideQuickSettings)
                         put(Swipe.Up, hideQuickSettings)
+                        put(
+                            Swipe.End,
+                            ShowOverlay(
+                                Overlays.NotificationsShade,
+                                hideCurrentOverlays =
+                                    HideCurrentOverlays.Some(Overlays.QuickSettingsShade),
+                            ),
+                        )
                     }
 
                     put(

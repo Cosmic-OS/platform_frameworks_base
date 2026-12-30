@@ -44,6 +44,7 @@ import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInte
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.shared.Flags.enableSurfaceShadow
 import com.android.systemui.statusbar.core.StatusBarForDesktop
+import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -86,7 +87,15 @@ constructor(
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
     selectedUserInteractor: SelectedUserInteractor,
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
 ) : HydratedActivatable() {
+
+    /** Whether there is a notification that may be cleared. */
+    val canClear: Boolean by
+        activeNotificationsInteractor.hasClearableNotifications.hydratedStateOf(
+            traceName = "canClear",
+            initialValue = false,
+        )
 
     /**
      * The Shade header can only be shown if usingDesktopStatusBar is disabled. This is because the

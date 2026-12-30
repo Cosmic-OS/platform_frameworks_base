@@ -21,6 +21,8 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
 import com.android.systemui.statusbar.notification.NotificationActivityStarter.SettingsIntent
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
@@ -50,6 +52,7 @@ constructor(
     seenNotificationsInteractor: SeenNotificationsInteractor,
     shadeInteractor: ShadeInteractor,
     windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+    shadeModeInteractor: ShadeModeInteractor,
 ) {
     /** A message to show instead of the footer buttons. */
     val message: FooterMessageViewModel =
@@ -72,10 +75,21 @@ constructor(
                 },
         )
 
+    /** Whether the drawer has a bar at the bottom, which can clear everything. */
+    private val hasBarBelow =
+        combine(shadeModeInteractor.shadeModeFlow, shadeModeInteractor.isFullWidthShadeFlow) {
+            shadeMode,
+            isFullWidth ->
+            shadeMode is ShadeMode.Dual && isFullWidth
+        }
+
     private val clearAllButtonVisible =
-        activeNotificationsInteractor.hasClearableNotifications
-            .combine(message.isVisible) { hasClearableNotifications, isMessageVisible ->
-                if (isMessageVisible) {
+        combine(
+                activeNotificationsInteractor.hasClearableNotifications,
+                message.isVisible,
+                hasBarBelow,
+            ) { hasClearableNotifications, isMessageVisible, hasBarBelow ->
+                if (isMessageVisible || hasBarBelow) {
                     // If the message is visible, the button never is
                     false
                 } else {

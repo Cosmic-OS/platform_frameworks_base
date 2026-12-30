@@ -62,4 +62,23 @@ constructor(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(),
             )
+
+    /** When the next alarm rings, in milliseconds since the epoch, or null if none is set. */
+    val nextAlarmTime: StateFlow<Long?> =
+        conflatedCallbackFlow {
+                val callback =
+                    NextAlarmController.NextAlarmChangeCallback {
+                        nextAlarm: AlarmManager.AlarmClockInfo? ->
+                        trySend(nextAlarm?.triggerTime)
+                    }
+
+                nextAlarmController.addCallback(callback)
+                awaitClose { nextAlarmController.removeCallback(callback) }
+            }
+            .flowOn(bgDispatcher)
+            .stateIn(
+                initialValue = null,
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(),
+            )
 }

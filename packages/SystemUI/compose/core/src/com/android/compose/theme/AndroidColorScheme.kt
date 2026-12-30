@@ -40,7 +40,7 @@ val LocalAndroidColorScheme =
  * `MaterialTheme.colorScheme` instead.
  */
 @Immutable
-class AndroidColorScheme(
+data class AndroidColorScheme(
     // fixed tokens
     val primaryFixed: Color,
     val primaryFixedDim: Color,

@@ -193,10 +193,11 @@ constructor(
         }
     }
 
-    private val showVolumeSlider = expandedAudioTileDetailsFeatureInteractor.isEnabled()
+    /** Whether a panel that floats has a volume slider. One across the whole screen always does. */
+    val showVolumeSlider = expandedAudioTileDetailsFeatureInteractor.isEnabled()
 
     val volumeSliderViewModel =
-        if (showVolumeSlider && volumeSliderCoroutineScope != null) {
+        if (volumeSliderCoroutineScope != null) {
             audioStreamSliderViewModelFactory.create(
                 AudioStreamSliderViewModel.FactoryAudioStreamWrapper(
                     SliderType.Stream(AudioStream(AudioManager.STREAM_MUSIC)).stream

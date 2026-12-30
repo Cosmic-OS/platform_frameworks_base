@@ -30,6 +30,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.domain.interactor.shadeStatusBarComponentsInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.ui.systemBarUtilsState
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
@@ -56,6 +57,7 @@ val Kosmos.notificationsShadeOverlayContentViewModelFactory:
                 mediaViewModelFactory = mediaViewModelFactory,
                 shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
                 selectedUserInteractor = selectedUserInteractor,
+                activeNotificationsInteractor = activeNotificationsInteractor,
             )
         }
     }

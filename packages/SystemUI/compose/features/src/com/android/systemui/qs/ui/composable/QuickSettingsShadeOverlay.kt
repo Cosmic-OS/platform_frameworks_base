@@ -25,13 +25,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -98,6 +101,14 @@ import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.BarAction
+import com.android.systemui.cosmic.BrightnessColumn
+import com.android.systemui.cosmic.CosmicBar
+import com.android.systemui.cosmic.CosmicHeader
+import com.android.systemui.cosmic.CosmicThemes
+import com.android.systemui.cosmic.VolumeColumn
+import com.android.systemui.cosmic.cosmicGlass
+import com.android.systemui.cosmic.livingLine
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.development.ui.compose.BuildNumber
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
@@ -131,6 +142,7 @@ import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayPrivacyChip
+import com.android.systemui.shade.ui.composable.StackedOverlayHeader
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
@@ -251,18 +263,61 @@ constructor(
                         val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
                         OverlayShadeHeader(
                             viewModel = headerViewModel,
-                            notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                            quickSettingsHighlight = ChipHighlightModel.Strong,
+                            notificationsHighlight = if (ShadeDimens.IsFullWidth) ChipHighlightModel.Transparent else headerViewModel.inactiveChipHighlight,
+                            quickSettingsHighlight = if (ShadeDimens.IsFullWidth) ChipHighlightModel.Transparent else ChipHighlightModel.Strong,
                             showClock = true,
+                            showDate = !ShadeDimens.IsFullWidth,
                             modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
                         )
                     }
                 },
             ) {
-                QuickSettingsContainer(
-                    contentViewModel = contentViewModel,
-                    containerViewModel = quickSettingsContainerViewModel,
-                )
+                val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
+                val isFullWidth = ShadeDimens.IsFullWidth
+                // Editing and the details of a tile need the room, and have their own way back.
+                val isPlain =
+                    isFullWidth &&
+                        !quickSettingsContainerViewModel.editModeViewModel.isEditing &&
+                        !(QsDetailedView.isEnabled &&
+                            quickSettingsContainerViewModel.detailsViewModel.activeTileDetails !=
+                                null)
+                val editButtonViewModel =
+                    rememberViewModel("QuickSettingsShadeOverlayCosmic") {
+                        contentViewModel.toolbarViewModelFactory
+                            .create()
+                            .editModeButtonViewModelFactory
+                            .create()
+                    }
+                Column {
+                    if (isPlain) {
+                        CosmicHeader(
+                            time = headerViewModel.clockViewModel.clockTexts.clockText,
+                            day = livingLine(headerViewModel),
+                            onClick = headerViewModel::onClockClicked,
+                        )
+                    }
+                    QuickSettingsContainer(
+                        contentViewModel = contentViewModel,
+                        containerViewModel = quickSettingsContainerViewModel,
+                        modifier = if (isFullWidth) Modifier.weight(1f) else Modifier,
+                    )
+                    if (isPlain) {
+                        CosmicBar(
+                            controls = true,
+                            onAlerts = headerViewModel::onNotificationsChipClicked,
+                            onControls = {},
+                            action =
+                                BarAction(
+                                    R.drawable.ic_edit,
+                                    R.string.accessibility_quick_settings_edit,
+                                    editButtonViewModel::onButtonClick.takeIf {
+                                        editButtonViewModel.isEditButtonVisible
+                                    },
+                                ),
+                            onSettings = headerViewModel::onSettingsClicked,
+                        )
+                    }
+                }
             }
             SnoozableHeadsUpPlaceholder(
                 tag = "QSShadeOverlay",
@@ -449,14 +504,9 @@ private fun ContentScope.QuickSettingsLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
     ) {
-        if (ShadeDimens.IsFullWidth) {
+        val isFullWidth = ShadeDimens.IsFullWidth
+        if (isFullWidth) {
             QuickSettingsOverlayPrivacyChip(qsContainerViewModel.shadeHeaderViewModel)
-            VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
-            QuickSettingsOverlayHeader(
-                viewModel = qsContainerViewModel.shadeHeaderViewModel,
-                modifier = Modifier.element(QuickSettingsShade.Elements.Header),
-            )
-
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
         } else {
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
@@ -469,7 +519,9 @@ private fun ContentScope.QuickSettingsLayout(
         val toolbarViewModel =
             rememberViewModel("QuickSettingsLayout") { toolbarViewModelFactory.create() }
 
-        Toolbar(
+        if (isFullWidth) {
+            PhoneRow(qsContainerViewModel, contentViewModel, volumeSliderViewModel, toolbarViewModel)
+        } else Toolbar(
             modifier =
                 Modifier.sysuiResTag("quick_settings_toolbar")
                     .element(QuickSettingsShade.Elements.Toolbar)
@@ -509,7 +561,7 @@ private fun ContentScope.QuickSettingsLayout(
                 )
             },
             brightness = {
-                if (qsContainerViewModel.isBrightnessSliderVisible) {
+                if (qsContainerViewModel.isBrightnessSliderVisible && !isFullWidth) {
                     Box(
                         Modifier.systemGestureExclusionInShade(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
@@ -542,7 +594,7 @@ private fun ContentScope.QuickSettingsLayout(
                 }
             },
             sliders = {
-                if (volumeSliderViewModel != null) {
+                if (volumeSliderViewModel != null && contentViewModel.showVolumeSlider && !isFullWidth) {
                     val volumeSliderState by
                         volumeSliderViewModel.slider.collectAsStateWithLifecycle()
 
@@ -618,8 +670,61 @@ private fun ContentScope.QuickSettingsLayout(
                     modifier = Modifier.fillMaxWidth(),
                     enableRevealEffect = TileRevealFlag.isEnabledInDualShade,
                 )
+                if (ShadeDimens.IsFullWidth) {
+                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                    CosmicThemes(qsContainerViewModel.shadeHeaderViewModel::onThemeChosen)
+                }
             },
         )
+    }
+}
+
+/** The two sliders, and beside them a card about the phone itself: its network, battery, people and power. */
+@Composable
+private fun ContentScope.PhoneRow(
+    qsContainerViewModel: QuickSettingsContainerViewModel,
+    contentViewModel: QuickSettingsShadeOverlayContentViewModel,
+    volumeSliderViewModel: AudioStreamSliderViewModel?,
+    toolbarViewModel: ToolbarViewModel,
+) {
+    val gap = dimensionResource(R.dimen.qs_tile_margin_horizontal)
+    Row(
+        Modifier.fillMaxWidth().height(138.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        if (qsContainerViewModel.isBrightnessSliderVisible) {
+            BrightnessColumn(
+                qsContainerViewModel.brightnessSliderViewModel,
+                Modifier.sysuiResTag("brightness_slider").weight(1f).fillMaxHeight(),
+            )
+        }
+        if (volumeSliderViewModel != null) {
+            VolumeColumn(volumeSliderViewModel, Modifier.weight(1f).fillMaxHeight())
+        }
+        Column(
+            Modifier.weight(2f).fillMaxHeight().cosmicGlass(26.dp).padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 6.dp)
+        ) {
+            StackedOverlayHeader(
+                qsContainerViewModel.shadeHeaderViewModel,
+                Modifier.element(QuickSettingsShade.Elements.Header),
+            )
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (contentViewModel.isNightLightButtonVisible) {
+                    NightLightButton(viewModel = contentViewModel)
+                }
+                Toolbar(
+                    modifier =
+                        Modifier.sysuiResTag("quick_settings_toolbar")
+                            .element(QuickSettingsShade.Elements.Toolbar)
+                            .weight(1f)
+                            .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight),
+                    viewModel = toolbarViewModel,
+                    isFullyVisible = { layoutState.isIdle(contentKey) },
+                    hasBarBelow = true,
+                )
+            }
+        }
     }
 }
 
@@ -692,7 +797,7 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
         if (limitTilesGridHeight) {
             modifier
         } else {
-            modifier.verticalScroll(scrollState)
+            modifier.verticalScroll(scrollState, enabled = isWorthScrolling(scrollState))
         }
 
     val footerBarContent: @Composable ColumnScope.() -> Unit = {
@@ -725,7 +830,8 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
             }
         },
         footerBar = if (buildNumberViewModel.buildNumber != null) footerBarContent else null,
-        bottomContentPadding = QuickSettingsShade.Dimensions.VerticalPadding,
+        bottomContentPadding =
+            if (ShadeDimens.IsFullWidth) 0.dp else QuickSettingsShade.Dimensions.VerticalPadding,
         modifier = scrollModifier,
     )
 }
@@ -745,7 +851,12 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
 
     LaunchedEffectWithLifecycle(Unit) { scrollState.scrollTo(0) }
 
-    Column(modifier = modifier.fillMaxWidth().verticalScroll(scrollState)) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(scrollState, enabled = isWorthScrolling(scrollState))
+    ) {
         if (showMedia) {
             media()
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
@@ -778,6 +889,14 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
     }
+}
+
+/** A panel that is a sliver too tall stays still, so that the first swipe up closes it. */
+@Composable
+private fun isWorthScrolling(scrollState: ScrollState): Boolean {
+    val sliver = with(LocalDensity.current) { 20.dp.roundToPx() }
+    val isWorthIt by remember(scrollState, sliver) { derivedStateOf { scrollState.maxValue > sliver } }
+    return isWorthIt || !ShadeDimens.IsFullWidth
 }
 
 @Composable

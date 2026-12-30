@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
@@ -93,6 +94,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
+import app.cosmic.glass.LocalBackdrop
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentPicker
@@ -115,6 +117,7 @@ import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.privacy.AbstractOngoingPrivacyChip
@@ -558,6 +561,7 @@ fun ContentScope.OverlayShadeHeader(
     quickSettingsHighlight: ChipHighlightModel,
     showClock: Boolean,
     modifier: Modifier = Modifier,
+    showDate: Boolean = true,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val minPadding = ShadeHeader.Dimensions.MinHorizontalPadding
@@ -610,11 +614,13 @@ fun ContentScope.OverlayShadeHeader(
                             textColor = notificationsHighlight.foregroundColor,
                         )
                     }
-                    VariableDayDate(
-                        longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
-                        shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
-                        textColor = notificationsHighlight.foregroundColor,
-                    )
+                    if (showDate) {
+                        VariableDayDate(
+                            longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+                            shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
+                            textColor = notificationsHighlight.foregroundColor,
+                        )
+                    }
                 }
             }
         },
@@ -670,6 +676,28 @@ fun ContentScope.OverlayShadeHeader(
             }
         },
     )
+}
+
+/** The network and how long the battery lasts, one above the other for a card. */
+@Composable
+fun StackedOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ShadeCarrierGroup(viewModel = viewModel)
+        val charging = viewModel.chargingLevel
+        val level = viewModel.batteryLevel
+        if (level != null) {
+            Text(
+                text =
+                    if (charging != null) stringResource(R.string.cosmic_charging, charging)
+                    else stringResource(R.string.cosmic_battery, level),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                modifier = Modifier.clickable(onClick = viewModel::onBatteryClicked),
+            )
+        }
+        BatteryInfo(viewModel = viewModel, showIcon = false, useExpandedFormat = true)
+    }
 }
 
 /** The header that appears at the top of the Quick Settings shade overlay. */
@@ -917,6 +945,8 @@ private fun BatteryInfo(
 ) {
     val view = LocalView.current
     val isQuickSettingsDarkTheme = isSystemInDarkTheme()
+    val isOnSky = LocalBackdrop.current != null
+    val isSkyDark = !CosmicLook.current().world.light
     // `viewModel.isShadeAreaDark` does not account for when the shade is pulled down and scrim is
     // applied behind the battery. Use `isSystemInDarkTheme` for sufficient contrast against the
     // shade.
@@ -924,7 +954,8 @@ private fun BatteryInfo(
         when (chipHighlightModel) {
             // null means directly on top of the shade scrim.
             null -> IsAreaDark { isQuickSettingsDarkTheme }
-            ChipHighlightModel.Transparent -> viewModel.isShadeAreaDark
+            ChipHighlightModel.Transparent ->
+                if (isOnSky) IsAreaDark { isSkyDark } else viewModel.isShadeAreaDark
             ChipHighlightModel.Strong -> IsAreaDark { !isQuickSettingsDarkTheme }
             ChipHighlightModel.Weak -> IsAreaDark { isQuickSettingsDarkTheme }
         }

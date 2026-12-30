@@ -20,13 +20,19 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cosmic.glass.LocalBackdrop
 import com.android.compose.animation.scene.ContentScope
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicColors
+import com.android.systemui.cosmic.FloatingAstronaut
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 
 /**
@@ -43,7 +49,17 @@ internal fun ContentScope.AnimatedEmptyNotificationShade(
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         AnimatedVisibility(visible = isEmptyShadeVisible, enter = fadeIn(), exit = fadeOut()) {
-            EmptyNotificationShade(viewModel)
+            if (LocalBackdrop.current == null) {
+                EmptyNotificationShade(viewModel)
+            } else {
+                Column(
+                    modifier = Modifier.padding(top = 96.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    FloatingAstronaut()
+                    CosmicColors(onSky = true) { EmptyNotificationShade(viewModel) }
+                }
+            }
         }
     }
 }

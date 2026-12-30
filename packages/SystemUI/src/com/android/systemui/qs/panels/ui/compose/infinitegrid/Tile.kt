@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
+import app.cosmic.glass.LocalBackdrop
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.Expandable
 import com.android.compose.animation.bounceable
@@ -87,6 +88,7 @@ import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTarget
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.tileGlass
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.qs.flags.QsDetailedView
@@ -183,6 +185,8 @@ fun ContentScope.Tile(
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
         val isDualTarget = uiState.handlesToggleClick
         val interactionSource = remember { MutableInteractionSource() }
+        val isGlass = LocalBackdrop.current != null
+        val glassCorner = if (iconOnly) TileHeight / 2 else 26.dp
 
         // Bounce the tile's container if it is toggleable and is not a large
         // dual target tile. These don't toggle on main click.
@@ -228,8 +232,9 @@ fun ContentScope.Tile(
             TileExpandable(
                 expandable = expandable,
                 color = { animatedColor },
-                shape = tileShape,
+                shape = if (isGlass) RoundedCornerShape(glassCorner) else tileShape,
                 squishiness = squishiness,
+                glassCorner = glassCorner,
                 hapticsViewModel = hapticsViewModel,
                 modifier =
                     modifier
@@ -370,15 +375,22 @@ private fun TileExpandable(
     color: () -> Color,
     shape: Shape,
     squishiness: () -> Float,
+    glassCorner: Dp,
     hapticsViewModel: TileHapticsViewModel?,
     modifier: Modifier = Modifier,
     content: @Composable (Expandable) -> Unit,
 ) {
+    val isGlass = LocalBackdrop.current != null
     Expandable(
         expandable = expandable,
-        controller = rememberExpandableController(color = color, shape = shape),
+        controller =
+            rememberExpandableController(
+                color = if (isGlass) ({ Color.Transparent }) else color,
+                shape = shape,
+            ),
         modifier =
             modifier
+                .then(if (isGlass) Modifier.tileGlass(glassCorner, color) else Modifier)
                 .clip(shape)
                 .motionTestValues { squishiness() exportAs TileMotionTestKeys.Squishness }
                 .verticalSquish(squishiness),

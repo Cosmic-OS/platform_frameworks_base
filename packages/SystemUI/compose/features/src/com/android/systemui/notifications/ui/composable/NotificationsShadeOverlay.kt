@@ -54,6 +54,10 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.BarAction
+import com.android.systemui.cosmic.CosmicBar
+import com.android.systemui.cosmic.CosmicHeader
+import com.android.systemui.cosmic.livingLine
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
@@ -76,6 +80,7 @@ import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
+import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import dagger.Lazy
 import javax.inject.Inject
@@ -186,9 +191,10 @@ constructor(
                         }
                     OverlayShadeHeader(
                         viewModel = headerViewModel,
-                        notificationsHighlight = ChipHighlightModel.Strong,
-                        quickSettingsHighlight = headerViewModel.inactiveChipHighlight,
-                        showClock = !isFullWidth,
+                        notificationsHighlight = if (ShadeDimens.IsFullWidth) ChipHighlightModel.Transparent else ChipHighlightModel.Strong,
+                        quickSettingsHighlight = if (ShadeDimens.IsFullWidth) ChipHighlightModel.Transparent else headerViewModel.inactiveChipHighlight,
+                        showClock = true,
+                            showDate = !ShadeDimens.IsFullWidth,
                         modifier = Modifier.element(NotificationsShade.Elements.StatusBar),
                     )
                 }
@@ -212,32 +218,16 @@ constructor(
                         .semantics { paneTitle = accessibilityTitle }
                         .sysuiResTag("notifications_container")
             ) {
-                if (isFullWidth) {
-                    Box(
-                        Modifier.padding(
-                            start = notificationStackPadding + 16.dp,
-                            end = notificationStackPadding,
-                            top = 4.dp,
-                        )
-                    ) {
-                        with(lockscreenElements) {
-                            LockscreenElement(
-                                LockscreenElementKeys.Clock.Small,
-                                Modifier.height(88.dp)
-                                    .doNotClipByShadeIf(
-                                        isLockscreenToNotificationShadeTransition,
-                                        shadeContainerState,
-                                    ),
-                            )
-                        }
-                        // Render an empty click handler above the clock, to ensure the clock's
-                        // Android view doesn't intercept clicks.
-                        Spacer(
-                            Modifier.matchParentSize().clickable(role = Role.Button) {
-                                viewModel.onClockClicked()
-                            }
-                        )
+                val headerViewModel =
+                    rememberViewModel("NotificationsShadeOverlayCosmic") {
+                        viewModel.shadeHeaderViewModelFactory.create()
                     }
+                if (isFullWidth) {
+                    CosmicHeader(
+                        time = headerViewModel.clockViewModel.clockTexts.clockText,
+                        day = livingLine(headerViewModel),
+                        onClick = viewModel::onClockClicked,
+                    )
                 }
 
                 val stackScrollView = stackScrollView.get()
@@ -255,7 +245,9 @@ constructor(
                             .roundToPx()
                     },
                     shouldDrawScrimBackground = false,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        if (isFullWidth) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
+                    shouldFillMaxHeight = isFullWidth,
                     scrollableContent = {
                         if (viewModel.showMedia) {
                             val mediaModifier =
@@ -331,6 +323,27 @@ constructor(
                         }
                     },
                 )
+                if (isFullWidth) {
+                    CosmicBar(
+                        controls = false,
+                        onAlerts = {},
+                        onControls = headerViewModel::onQuickSettingsChipClicked,
+                        action =
+                            BarAction(
+                                R.drawable.cosmic_ic_clear_all,
+                                R.string.accessibility_clear_all,
+                                if (viewModel.canClear) {
+                                    {
+                                        (stackScrollView.asView() as? NotificationStackScrollLayout)
+                                            ?.clearAllNotifications(/* hideSilentSection= */ false)
+                                    }
+                                } else {
+                                    null
+                                },
+                            ),
+                        onSettings = headerViewModel::onSettingsClicked,
+                    )
+                }
             }
         }
     }
