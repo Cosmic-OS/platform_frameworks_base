@@ -596,7 +596,7 @@ fun BrightnessSliderContent(
     )
 }
 
-private fun readShowAutoBrightness(cr: ContentResolver): Boolean =
+internal fun readShowAutoBrightness(cr: ContentResolver): Boolean =
     try {
         LineageSettings.Secure.getIntForUser(
             cr, LineageSettings.Secure.QS_SHOW_AUTO_BRIGHTNESS,

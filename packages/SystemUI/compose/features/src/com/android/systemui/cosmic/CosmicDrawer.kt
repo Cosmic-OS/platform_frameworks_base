@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -129,6 +130,7 @@ import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.drawInOverlay
 import com.android.systemui.brightness.domain.model.GammaBrightness
+import com.android.systemui.brightness.ui.compose.readShowAutoBrightness
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
 import com.android.systemui.brightness.ui.viewmodel.Drag
 import com.android.systemui.res.R
@@ -419,7 +421,7 @@ fun TallSlider(
     icon: Painter,
     onChange: (Float) -> Unit,
     onDone: (Float) -> Unit,
-    onIcon: () -> Unit,
+    onIcon: (() -> Unit)?,
     modifier: Modifier = Modifier,
     iconLabel: String? = null,
     /** Called in place of a change that isn't allowed. */
@@ -475,8 +477,8 @@ fun TallSlider(
     ) {
         Box(
             Modifier.fillMaxWidth().height(60.dp).clickable(
-                remember { MutableInteractionSource() }, indication = null, onClickLabel = iconLabel, role = Role.Button, onClick = onIcon,
-            ),
+                remember { MutableInteractionSource() }, indication = null, enabled = onIcon != null, onClickLabel = iconLabel, role = Role.Button,
+            ) { onIcon?.invoke() },
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, Modifier.size(24.dp), tint = if (level > 0.17f) theme.onAccent else ink) }
     }
@@ -497,29 +499,37 @@ fun BrightnessColumn(viewModel: BrightnessSliderViewModel, modifier: Modifier = 
     fun gamma(share: Float) = GammaBrightness((least + share * (most - least)).roundToInt())
     val refused = restriction as? PolicyRestriction.Restricted
     DisposableEffectWithLifecycle(Unit) { onDispose { viewModel.setIsDragging(false) } }
-    TallSlider(
-        value = (now - least) / (most - least).coerceAtLeast(1).toFloat(),
-        label = stringResource(R.string.accessibility_brightness),
-        icon = painterResource(if (viewModel.autoMode) R.drawable.ic_qs_brightness_auto_on else R.drawable.ic_brightness_full),
-        onChange = {
-            viewModel.setIsDragging(true)
-            scope.launch { viewModel.onDrag(Drag.Dragging(gamma(it))) }
-        },
-        onDone = {
-            viewModel.setIsDragging(false)
-            viewModel.emitBrightnessTouchForFalsing()
-            scope.launch { viewModel.onDrag(Drag.Stopped(gamma(it))) }
-        },
-        onIcon = viewModel::onIconClick,
-        modifier = modifier.then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier),
-        iconLabel = stringResource(R.string.cosmic_adapt_brightness),
-        onRefused = when {
-            refused != null -> ({ viewModel.showPolicyRestrictionDialog(refused) })
-            blocked -> ({ viewModel.showToast(context, com.android.internal.R.string.brightness_unsupported_for_connected_display) })
-            byApp -> ({ viewModel.showToast(context, com.android.internal.R.string.brightness_unable_adjust_msg) })
-            else -> null
-        },
-    )
+    val share = (now - least) / (most - least).coerceAtLeast(1).toFloat()
+    val adapts = remember(context) {
+        context.resources.getBoolean(com.android.internal.R.bool.config_automatic_brightness_available) && readShowAutoBrightness(context.contentResolver)
+    }
+    Box(modifier) {
+        TallSlider(
+            value = share,
+            label = stringResource(R.string.accessibility_brightness),
+            icon = painterResource(R.drawable.ic_brightness_full),
+            onChange = {
+                viewModel.setIsDragging(true)
+                scope.launch { viewModel.onDrag(Drag.Dragging(gamma(it))) }
+            },
+            onDone = {
+                viewModel.setIsDragging(false)
+                viewModel.emitBrightnessTouchForFalsing()
+                scope.launch { viewModel.onDrag(Drag.Stopped(gamma(it))) }
+            },
+            onIcon = null,
+            modifier = Modifier.fillMaxSize().then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier),
+            onRefused = when {
+                refused != null -> ({ viewModel.showPolicyRestrictionDialog(refused) })
+                blocked -> ({ viewModel.showToast(context, com.android.internal.R.string.brightness_unsupported_for_connected_display) })
+                byApp -> ({ viewModel.showToast(context, com.android.internal.R.string.brightness_unable_adjust_msg) })
+                else -> null
+            },
+        )
+        if (adapts && !viewModel.showMirror) {
+            AutoButton(viewModel.autoMode, share > 0.8f, viewModel::onIconClick.takeIf { refused == null }, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+        }
+    }
 }
 
 /** How loud media is. Its icon mutes it. */
@@ -562,4 +572,21 @@ fun FloatingAstronaut(modifier: Modifier = Modifier) {
             rotationZ = (sway.value - 0.5f) * 5f
         },
     )
+}
+
+/** Lets the phone choose how bright it is. It lies on the slider, so it has the colours for what is behind it. */
+@Composable
+private fun AutoButton(on: Boolean, filled: Boolean, onClick: (() -> Unit)?, modifier: Modifier) {
+    val theme = CosmicLook.current()
+    val night = isSystemInDarkTheme()
+    val ink = if (filled) theme.onAccent else CosmicLook.cardInk(night)
+    val label = stringResource(R.string.cosmic_adapt_brightness)
+    Box(
+        modifier.size(42.dp).clip(CircleShape).background(if (on) ink else ink.copy(alpha = 0.16f))
+            .semantics { selected = on }
+            .clickable(enabled = onClick != null, role = Role.Switch) { onClick?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(R.drawable.ic_qs_brightness_auto_on), label, Modifier.size(24.dp), tint = if (!on) ink else if (filled) theme.accent else CosmicLook.cardInk(!night))
+    }
 }
