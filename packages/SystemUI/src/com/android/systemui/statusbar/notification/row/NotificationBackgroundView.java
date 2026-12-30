@@ -40,6 +40,8 @@ import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
+import com.android.systemui.cosmic.CardGlass;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
@@ -78,11 +80,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
     private int mNormalColor;
+    private final int mOpaqueColor;
     private final int convexR = 9;
     private final int concaveR = 22;
 
     // True only if the dismiss button is visible.
     private boolean mDrawDismissButtonCutout = false;
+
+    // Glass in front of the open drawer's sky
+    private final CardGlass mCardGlass = new CardGlass(this);
 
     // For rendering lockscreen notification blur
     private final int mBlurRadius;
@@ -120,6 +126,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
         mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mOpaqueColor = context.getColor(
+                com.android.internal.R.color.materialColorSurfaceContainer);
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
     }
@@ -130,10 +138,12 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
         createBlurDrawableIfNull();
         updateBlurDrawableVisibility();
+        mCardGlass.attach();
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        mCardGlass.detach();
         if (mBlurDrawable != null) {
             // Setting the blur drawable to invisible so that BackgroundBlurDrawable.Aggregator
             // stops holding a reference to this drawable in order to be garbage collected.
@@ -179,7 +189,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                     }
 
                     mBackground.setBounds(bounds);
-                    mBackground.draw(canvas);
+                    drawBackground(canvas, bounds);
                 }
                 canvas.restore();
                 return;
@@ -201,10 +211,36 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
             if (mBackground != null) {
                 mBackground.setBounds(backgroundBounds);
-                mBackground.draw(canvas);
+                drawBackground(canvas, backgroundBounds);
             }
 
             canvas.restore();
+        }
+    }
+
+    /** A card that has a colour of its own keeps it, as do cards that are not in the open drawer. */
+    private void drawBackground(Canvas canvas, Rect bounds) {
+        // An ordinary card has the normal colour, or none at all when tinting it is left out.
+        boolean plain = (mTintColor == mNormalColor || mTintColor == 0) && !mExpandAnimationRunning;
+        if ((plain || mTintColor == mOpaqueColor) && !CosmicLook.INSTANCE.getBackdrop().isReady()
+                && getParent() instanceof ExpandableNotificationRow row && row.isPinned()) {
+            mCardGlass.drawPopUp(canvas, bounds, mDrawableAlpha);
+            drawStateful(canvas);
+            return;
+        }
+        if (!plain || !mCardGlass.draw(canvas, bounds, mCornerRadii, mDrawableAlpha,
+                mBottomAmountClips /* apart, unless it is part of a group */)) {
+            mBackground.draw(canvas);
+            return;
+        }
+        drawStateful(canvas);
+    }
+
+    private void drawStateful(Canvas canvas) {
+        // Touches and hovering still show on top of the glass.
+        Drawable stateful = getStatefulBackgroundLayer();
+        if (stateful != null) {
+            stateful.draw(canvas);
         }
     }
 

@@ -66,6 +66,7 @@ import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
@@ -646,6 +647,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                     }
 
                     mView.addSwipedOutView(view);
+                    CosmicLook.takeCard(view);
                     if (mFalsingCollector.shouldEnforceBouncer()) {
                         mActivityStarter.executeRunnableDismissingKeyguard(
                                 null,
