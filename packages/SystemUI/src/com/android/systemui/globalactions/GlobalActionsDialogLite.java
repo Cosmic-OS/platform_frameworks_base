@@ -138,10 +138,13 @@ import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.broadcast.BroadcastSender;
 import com.android.systemui.colorextraction.SysuiColorExtractor;
+import com.android.systemui.compose.ComposeInitializer;
 import com.android.systemui.controls.dagger.ControlsComponent;
 import com.android.systemui.controls.management.ControlsListingController;
 import com.android.systemui.controls.ui.ControlsActivity;
 import com.android.systemui.controls.ui.ControlsUiController;
+import com.android.systemui.cosmic.PowerChoice;
+import com.android.systemui.cosmic.PowerSky;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
@@ -190,6 +193,7 @@ import org.lineageos.internal.util.PowerMenuUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
@@ -1845,9 +1849,74 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     /**
+     * What the power screen shows for {@code actions}, or null if it can't show them and the plain
+     * menu has to.
+     */
+    @Nullable
+    private List<PowerChoice> createChoices(List<Action> actions, boolean pictures) {
+        if (isTv() || actions.isEmpty() || actions.size() > PowerSky.MOST) {
+            return null;
+        }
+        List<PowerChoice> choices = new ArrayList<>();
+        for (Action action : actions) {
+            Drawable icon = action.getIcon(mContext);
+            if (!(action instanceof SinglePressAction) || icon == null) {
+                return null;
+            }
+            boolean needsSure = action instanceof ShutDownAction
+                    || (action instanceof RestartAction && !shouldShowRestartSubmenu())
+                    || action instanceof RestartSystemAction
+                    || action instanceof RestartReasonAction;
+            choices.add(new PowerChoice(
+                    action.getLabelForAccessibility(mContext).toString(),
+                    icon,
+                    pictures,
+                    action instanceof EmergencyAction,
+                    needsSure,
+                    () -> {
+                        if (needsSure) {
+                            goOff(action);
+                        } else {
+                            mAdapter.onClickItem(action);
+                        }
+                    },
+                    action instanceof LongPressAction
+                            ? () -> mAdapter.onLongClickItem(action) : null));
+        }
+        return choices;
+    }
+
+    /** The power screen stays until the shutdown screen has taken over, so nothing flashes up. */
+    private void goOff(Action action) {
+        final ActionsDialogLiteDelegate delegate = mDelegate;
+        action.onPress();
+        mHandler.postDelayed(() -> {
+            if (delegate != null && mDelegate == delegate) {
+                delegate.dismissWithoutAnimation();
+            }
+        }, POWER_SCREEN_STAYS);
+    }
+
+    /**
      * The adapter used for power menu items shown in the global actions dialog.
      */
     public class MyAdapter extends MultiListAdapter {
+        /** Clockwise from the top, with power off first. */
+        @Nullable
+        List<PowerChoice> choices() {
+            List<Action> actions = new ArrayList<>();
+            int first = 0;
+            for (int i = 0; i < getCount(); i++) {
+                Action action = getItem(i);
+                if (action instanceof ShutDownAction || action instanceof PowerOptionsAction) {
+                    first = i;
+                }
+                actions.add(action);
+            }
+            Collections.rotate(actions, -first);
+            return createChoices(actions, false /* pictures */);
+        }
+
         private int countItems(boolean separated) {
             int count = 0;
             for (int i = 0; i < mItems.size(); i++) {
@@ -2008,6 +2077,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      * The adapter used for items in the overflow menu.
      */
     public class MyPowerOptionsAdapter extends BaseAdapter {
+        @Nullable
+        List<PowerChoice> choices() {
+            List<Action> actions = new ArrayList<>();
+            for (int i = 0; i < getCount(); i++) {
+                actions.add(getItem(i));
+            }
+            return createChoices(actions, false /* pictures */);
+        }
+
         @Override
         public int getCount() {
             return mPowerItems.size();
@@ -2108,6 +2186,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     public class MyUsersAdapter extends BaseAdapter {
+        @Nullable
+        List<PowerChoice> choices() {
+            return createChoices(new ArrayList<>(mUsersItems), true /* pictures */);
+        }
+
         @Override public int getCount() { return mUsersItems.size(); }
         @Override public Action getItem(int position) { return mUsersItems.get(position); }
         @Override public long getItemId(int position) { return position; }
@@ -2810,6 +2893,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private static final int MESSAGE_TIMEOUT_DISMISS = 2;
     private static final int DIALOG_DISMISS_DELAY = 300; // ms
     private static final int DIALOG_PRESS_DELAY = 850; // ms
+    private static final int POWER_SCREEN_STAYS = 700; // ms
+    private static final int POWER_SCREEN_OPENS = 420; // ms
 
     @VisibleForTesting
     void setZeroDialogPressDelayForTesting() {
@@ -2948,6 +3033,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Nullable
         SystemUIDialog mCurrentDialog;
         private GlobalActionsLayoutLite mGlobalActionsLayout;
+        /** Shown in place of the layout, unless there is something it can't show. */
+        @Nullable
+        private PowerSky mPowerSky;
         @Nullable
         private ScrimDrawable mBackgroundDrawable;
         @Nullable
@@ -2963,6 +3051,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private final int mBlurRadius;
 
         private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
+            if (mPowerSky != null && mPowerSky.goBack()) {
+                return;
+            }
             logOnBackInvocation();
             dismiss();
         };
@@ -3143,18 +3234,36 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return popup;
         }
 
+        /** Opens more choices on the power screen. False if a dialog has to show them. */
+        private boolean openRing(@Nullable List<PowerChoice> choices) {
+            if (mPowerSky == null || choices == null) {
+                return false;
+            }
+            mPowerSky.openRing(choices);
+            return true;
+        }
+
         public void showPowerOptionsMenu() {
+            if (openRing(mPowerOptionsAdapter.choices())) {
+                return;
+            }
             mPowerOptionsDialog = GlobalActionsPowerDialog.create(mContext, mPowerOptionsAdapter);
             mPowerOptionsDialog.show();
         }
 
         public void showRestartOptionsMenu() {
+            if (openRing(mRestartOptionsAdapter.choices())) {
+                return;
+            }
             mRestartOptionsDialog = GlobalActionsPowerDialog.create(mContext,
                     mRestartOptionsAdapter);
             mRestartOptionsDialog.show();
         }
 
         public void showUsersMenu() {
+            if (openRing(mUsersAdapter.choices())) {
+                return;
+            }
             mUsersDialog = GlobalActionsPowerDialog.create(mContext, mUsersAdapter);
             mUsersDialog.show();
         }
@@ -3193,6 +3302,24 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 mGestureDetector.onTouchEvent(event);
                 return v.onTouchEvent(event);
             });
+
+            List<PowerChoice> choices = mAdapter.choices();
+            if (choices != null) {
+                mPowerSky = new PowerSky(dialog.getContext(), choices);
+                container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(@NonNull View v) {
+                        ComposeInitializer.INSTANCE.onAttachedToWindow(v);
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(@NonNull View v) {
+                        ComposeInitializer.INSTANCE.onDetachedFromWindow(v);
+                    }
+                });
+                container.addView(mPowerSky, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
+                mGlobalActionsLayout.setVisibility(View.GONE);
+            }
 
             View overflowButton = dialog.findViewById(
                     com.android.systemui.res.R.id.global_actions_overflow_button);
@@ -3311,7 +3438,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
             mBackgroundDrawable.setColor(Color.BLACK, animate);
             View decorView = dialog.getWindow().getDecorView();
-            if (colors.supportsDarkText()) {
+            if (mPowerSky != null ? mPowerSky.isLight() : colors.supportsDarkText()) {
                 decorView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
                         | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
             } else {
@@ -3395,8 +3522,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (mCurrentDialog == null) {
                 return;
             }
+            // The power screen fills the display and opens out of its black hole, not out of a button.
             DialogTransitionAnimator.Controller controller =
-                    expandable != null ? expandable.dialogTransitionController(
+                    expandable != null && mAdapter.choices() == null
+                            ? expandable.dialogTransitionController(
                             new DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
                                     INTERACTION_JANK_TAG)) : null;
             if (controller != null) {
@@ -3447,7 +3576,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         private void setBlurRadius(int blurRadius) {
-            if (mShowBlur && mCurrentDialog != null) {
+            if (mShowBlur && mPowerSky == null && mCurrentDialog != null) {
                 mCurrentDialog.getWindow().setBackgroundBlurRadius(blurRadius);
             }
         }
@@ -3475,7 +3604,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (isEnter) {
                 translationPx = resources.getDimension(R.dimen.popup_enter_animation_from_y_delta);
                 animator.setInterpolator(Interpolators.STANDARD);
-                animator.setDuration(resources.getInteger(R.integer.config_activityDefaultDur));
+                animator.setDuration(mPowerSky != null ? POWER_SCREEN_OPENS
+                        : resources.getInteger(R.integer.config_activityDefaultDur));
             } else {
                 translationPx = resources.getDimension(R.dimen.popup_exit_animation_to_y_delta);
                 animator.setInterpolator(Interpolators.STANDARD_ACCELERATE);
@@ -3490,6 +3620,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
                 float alpha = isEnter ? progress : 1 - progress;
                 mGlobalActionsLayout.setAlpha(alpha);
+                if (mPowerSky != null) {
+                    mPowerSky.setOpen(alpha);
+                }
                 window.setDimAmount(mInitialWindowDimAmount * alpha);
 
                 // TODO(b/213872558): Support devices that don't have their power button on the
@@ -3625,6 +3758,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
             // Update the list as the max number of items per row has probably changed.
             mGlobalActionsLayout.updateList();
+            List<PowerChoice> choices = mAdapter.choices();
+            if (mPowerSky != null && choices != null) {
+                mPowerSky.setChoices(choices);
+            }
         }
 
         private void onRotate(int from, int to) {

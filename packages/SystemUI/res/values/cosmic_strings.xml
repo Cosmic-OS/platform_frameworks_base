@@ -38,4 +38,8 @@
     <string name="cosmic_recording_stop">Stop</string>
     <!-- Button that ends a phone call [CHAR LIMIT=14] -->
     <string name="cosmic_hang_up">Hang up</string>
+    <!-- Under the choices of the power menu, before one is chosen [CHAR LIMIT=30] -->
+    <string name="cosmic_power_choose">Choose one</string>
+    <!-- Under the choices of the power menu. Touching the black hole in the middle does what was chosen [CHAR LIMIT=60] -->
+    <string name="cosmic_power_sure"><xliff:g id="action" example="Restart">%1$s</xliff:g>? Tap the black hole</string>
 </resources>

@@ -85,6 +85,7 @@ import com.android.internal.util.EmergencyAffordanceManager;
 import com.android.internal.util.ScreenshotHelper;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.keyguard.KeyguardUpdateMonitor;
+import com.android.systemui.cosmic.PowerChoice;
 import com.android.systemui.feedback.FeedbackLauncher;
 import com.android.systemui.screenshot.ImageCapture;
 import com.android.systemui.Flags;
@@ -443,6 +444,28 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
             fail("Timed out waiting for delegate to be dismissed");
         }
         assertThat(globalActionsDialogLite.mDelegate).isNull();
+    }
+
+    @Test
+    public void testPowerScreen_powerOffComesFirst_andNeedsSure() {
+        setMaxShownPowerItems(4);
+        mRepository.setPossibleGlobalActions(List.of(
+                GlobalActionType.LOCKDOWN,
+                GlobalActionType.POWER,
+                GlobalActionType.SCREENSHOT
+        ));
+        setShouldDisplayLockdown(true);
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        globalActionsDialogLite.createActionItems();
+
+        List<PowerChoice> choices = globalActionsDialogLite.new MyAdapter().choices();
+
+        assertThat(choices).hasSize(3);
+        assertThat(choices.get(0).getLabel()).isEqualTo(
+                mContext.getString(com.android.internal.R.string.global_action_power_off));
+        assertThat(choices.get(0).getNeedsSure()).isTrue();
+        assertThat(choices.get(1).getNeedsSure()).isFalse();
+        assertThat(choices.get(2).getNeedsSure()).isFalse();
     }
 
     @Test
