@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -73,6 +74,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -84,6 +86,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.cosmic.glass.LocalBackdrop
 import com.android.compose.modifiers.fadedEndEdge
 import com.android.compose.modifiers.size
 import com.android.compose.modifiers.thenIf
@@ -202,6 +205,13 @@ fun LargeTileContent(
                 painter = rememberDrawablePainter(sideDrawable),
                 contentDescription = null,
                 modifier = Modifier.width(SideIconWidth).height(SideIconHeight),
+            )
+        } else if (isDualTarget && LocalBackdrop.current != null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_forward_expressive),
+                contentDescription = null,
+                tint = colors.secondaryLabel,
+                modifier = Modifier.padding(end = 4.dp),
             )
         }
     }

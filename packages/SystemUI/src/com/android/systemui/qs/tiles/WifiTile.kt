@@ -41,6 +41,7 @@ import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
+import com.android.systemui.qs.tiles.dialog.InternetPart
 import com.android.systemui.qs.tiles.impl.wifi.domain.interactor.WifiTileDataInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.interactor.WifiTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
@@ -138,7 +139,7 @@ constructor(
     }
 
     override fun getDetailsViewModel(): TileDetailsViewModel {
-        return internetDetailsViewModelFactory.create()
+        return internetDetailsViewModelFactory.create().also { it.part = InternetPart.WIFI }
     }
 
     override fun isAvailable(): Boolean {

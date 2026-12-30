@@ -32,12 +32,19 @@ constructor(
     private val contentManagerFactory: InternetDetailsContentManager.Factory,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
 ) : TileDetailsViewModel {
+    /** Has to be set before the details are shown. */
+    var part = InternetPart.ALL
+
     val internetDetailsContentManager by lazy {
-        contentManagerFactory.create(
-            canConfigMobileData = accessPointController.canConfigMobileData(),
-            canConfigWifi = accessPointController.canConfigWifi(),
-            isInDialog = false,
-        )
+        contentManagerFactory
+            .create(
+                canConfigMobileData =
+                    part != InternetPart.WIFI && accessPointController.canConfigMobileData(),
+                canConfigWifi =
+                    part != InternetPart.MOBILE && accessPointController.canConfigWifi(),
+                isInDialog = false,
+            )
+            .also { it.part = part }
     }
 
     override val title: String
@@ -53,7 +60,10 @@ constructor(
     override fun clickOnSettingsButton() {
         qsTileIntentUserActionHandler.handle(
             /* expandable= */ null,
-            Intent(Settings.ACTION_WIFI_SETTINGS),
+            Intent(
+                if (part == InternetPart.MOBILE) Settings.ACTION_MANAGE_ALL_SIM_PROFILES_SETTINGS
+                else Settings.ACTION_WIFI_SETTINGS
+            ),
         )
     }
 

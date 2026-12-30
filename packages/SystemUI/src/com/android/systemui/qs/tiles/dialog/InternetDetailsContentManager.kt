@@ -95,6 +95,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What the details are about. Tiles for Wi-Fi and for mobile data each show their own half. */
+enum class InternetPart {
+    ALL,
+    WIFI,
+    MOBILE,
+}
+
 /**
  * View content for the Internet tile details that handles all UI interactions and state management.
  */
@@ -114,6 +121,9 @@ constructor(
     @Main private val mainDispatcher: CoroutineDispatcher,
     private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) {
+    /** Has to be set before [bind]. */
+    var part = InternetPart.ALL
+
     private val isFlagEnabledAndInDialog: Boolean
         get() = Flags.internetDialogDelegateLegacyDeprecation() && isInDialog
 
@@ -495,10 +505,14 @@ constructor(
     }
 
     private fun getTitleText(): String {
+        if (part == InternetPart.MOBILE) {
+            return context.getString(R.string.quick_settings_cellular_detail_title)
+        }
         return internetDetailsContentController.getDialogTitleText(canConfigMobileData).toString()
     }
 
     private fun getSubtitleText(): String {
+        if (part == InternetPart.MOBILE) return ""
         return internetDetailsContentController.getSubtitleText(isProgressBarAnimating).toString()
     }
 
@@ -707,6 +721,10 @@ constructor(
     }
 
     private fun updateMobileUI(internetContent: InternetContent) {
+        if (part == InternetPart.WIFI) {
+            mobileNetworkLayout.visibility = View.GONE
+            return
+        }
         if (!internetContent.shouldUpdateMobileNetwork) {
             return
         }

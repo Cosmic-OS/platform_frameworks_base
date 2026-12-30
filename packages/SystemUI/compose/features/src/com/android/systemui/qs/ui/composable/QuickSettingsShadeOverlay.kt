@@ -24,6 +24,8 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -42,6 +44,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -60,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -275,13 +279,9 @@ constructor(
             ) {
                 val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
                 val isFullWidth = ShadeDimens.IsFullWidth
-                // Editing and the details of a tile need the room, and have their own way back.
+                // Editing needs the room, and has its own way back.
                 val isPlain =
-                    isFullWidth &&
-                        !quickSettingsContainerViewModel.editModeViewModel.isEditing &&
-                        !(QsDetailedView.isEnabled &&
-                            quickSettingsContainerViewModel.detailsViewModel.activeTileDetails !=
-                                null)
+                    isFullWidth && !quickSettingsContainerViewModel.editModeViewModel.isEditing
                 val editButtonViewModel =
                     rememberViewModel("QuickSettingsShadeOverlayCosmic") {
                         contentViewModel.toolbarViewModelFactory
@@ -448,8 +448,13 @@ private fun ContentScope.QuickSettingsContainer(
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
         transitionSpec = {
-            fadeIn(tween(fadeInDuration, delayMillis = fadeInDelay)) togetherWith
-                fadeOut(tween(fadeOutDuration))
+            // A tile that is opened grows out of the panel, and shrinks back into it.
+            val grows = targetState == ShadeBodyState.TileDetails
+            val shrinks = initialState == ShadeBodyState.TileDetails
+            (fadeIn(tween(fadeInDuration, delayMillis = fadeInDelay)) +
+                scaleIn(tween(fadeInDelay + fadeInDuration), if (grows) 0.92f else 1f)) togetherWith
+                (fadeOut(tween(fadeOutDuration)) +
+                    scaleOut(tween(fadeOutDuration), if (shrinks) 0.94f else 1f))
         },
     ) { state ->
         when (state) {
@@ -473,7 +478,15 @@ private fun ContentScope.QuickSettingsContainer(
 
             ShadeBodyState.TileDetails -> {
                 TileDetails(
-                    modifier = Modifier,
+                    modifier =
+                        if (ShadeDimens.IsFullWidth) {
+                            Modifier.padding(
+                                    horizontal = QuickSettingsShade.Dimensions.HorizontalPadding,
+                                    vertical = QuickSettingsShade.Dimensions.ShortPadding,
+                                )
+                                .cosmicGlass(30.dp)
+                                .clip(RoundedCornerShape(30.dp))
+                        } else Modifier,
                     containerViewModel.detailsViewModel,
                     initialHeight = { currentHeight },
                 )
