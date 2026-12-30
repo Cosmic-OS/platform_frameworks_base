@@ -17,7 +17,9 @@
 package com.android.systemui.cosmic
 
 import android.animation.ValueAnimator
+import android.content.ContentResolver
 import android.content.Context
+import android.provider.Settings
 import android.view.View
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
 import app.cosmic.world.PhoneTheme
@@ -73,4 +76,34 @@ object CosmicLook {
     @JvmStatic fun skyInk(context: Context): Int = theme.at(isNight(context)).ink.toArgb()
 
     @JvmStatic fun isNight(context: Context): Boolean = context.resources.configuration.isNightModeActive
+}
+
+/**
+ * Android makes a palette out of an accent, and in it the accent comes back paler. Here the colours that stand for it are
+ * the theme's own, so that a switch in the settings is the same colour as a tile that is on.
+ */
+class CosmicPalette private constructor(private val theme: PhoneTheme) {
+    /** The colour called [name] by day or by night, or null to leave it as Android made it. */
+    fun get(name: String, night: Boolean): Int? {
+        val worn = theme.at(night)
+        // Text is written in the accent too, and has to be readable on what is dark by night and pale by day.
+        val fits = if (night) worn.accent.luminance() > 0.2f else worn.accent.luminance() < 0.24f
+        return when (name) {
+            "primary" -> worn.accent.toArgb().takeIf { fits }
+            "on_primary" -> worn.onAccent.toArgb().takeIf { fits }
+            // Rows and buttons on glass: a little light instead of a brown shade.
+            "surface_effect_1" -> if (night) 0x1CFFFFFF else null
+            else -> null
+        }
+    }
+
+    companion object {
+        /** Null if [seed] isn't the accent of the theme that [user] wears: somebody has picked another colour then. */
+        @JvmStatic
+        fun of(resolver: ContentResolver, user: Int, seed: Int): CosmicPalette? {
+            val worn = Settings.Secure.getStringForUser(resolver, PhoneTheme.WORN, user) ?: return null
+            val theme = PhoneTheme.of(worn)
+            return if ((theme.accent.toArgb() xor seed) and 0xFFFFFF == 0) CosmicPalette(theme) else null
+        }
+    }
 }

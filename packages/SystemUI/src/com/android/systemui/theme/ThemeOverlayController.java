@@ -70,6 +70,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.Dumpable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
+import com.android.systemui.cosmic.CosmicPalette;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -169,6 +170,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     protected int mThemeStyle = ThemeStyle.TONAL_SPOT;
     // Accent colors overlay
     private FabricatedOverlay mAccentOverlay;
+    // The theme's own colours, or null if the palette isn't made of its accent.
+    private CosmicPalette mCosmicPalette;
     // Neutral system colors overlay
     private FabricatedOverlay mNeutralOverlay;
     // Dynamic colors overlay
@@ -762,6 +765,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mLightColorScheme = new ColorScheme(color, false /* isDark */, mThemeStyle, mContrast);
         mColorScheme = isNightMode() ? mDarkColorScheme : mLightColorScheme;
         mUseBlackTheme = isBlackThemeEnabled();
+        mCosmicPalette = CosmicPalette.of(mContext.getContentResolver(), mCurrentUser, color);
 
         mAccentOverlay = newFabricatedOverlay("accent");
         assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette());
@@ -776,15 +780,22 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         assignColorsToOverlay(mDynamicOverlay, dynamicColors);
     }
 
+    /** The theme's own colour where it has one, and Android's otherwise. */
+    private int getArgb(String name, DynamicColor color, boolean isDark) {
+        Integer own = mCosmicPalette != null ? mCosmicPalette.get(name, isDark) : null;
+        return own != null ? own : color.getArgb(
+                (isDark ? mDarkColorScheme : mLightColorScheme).getMaterialScheme());
+    }
+
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             Map<String, DynamicColor> colors) {
         colors.forEach((name, color) -> {
             String prefix = "android:color/system_" + name;
 
             overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                    color.getArgb(mLightColorScheme.getMaterialScheme()), null);
+                    getArgb(name, color, false /* isDark */), null);
             overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                    color.getArgb(mDarkColorScheme.getMaterialScheme()), null);
+                    getArgb(name, color, true /* isDark */), null);
 
             Integer blackColor = mUseBlackTheme
                     ? BlackTheme.getNightDarkColor(name, color, mDarkColorScheme) : null;
@@ -818,6 +829,10 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     == mColorScheme.getNeutral1().getS500()
                     && res.getColor(android.R.color.system_neutral2_500, theme)
                     == mColorScheme.getNeutral2().getS500()
+                    && res.getColor(android.R.color.system_primary_dark, theme)
+                    == getArgb("primary", dynamicColors.primary(), true /* isDark */)
+                    && res.getColor(android.R.color.system_primary_light, theme)
+                    == getArgb("primary", dynamicColors.primary(), false /* isDark */)
                     && res.getColor(android.R.color.system_outline_variant_dark, theme)
                     == dynamicColors.outlineVariant().getArgb(mDarkColorScheme.getMaterialScheme())
                     && res.getColor(android.R.color.system_outline_variant_light, theme)
