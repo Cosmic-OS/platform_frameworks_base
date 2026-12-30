@@ -16,10 +16,18 @@
 
 package com.android.systemui.cosmic
 
+import android.content.res.ColorStateList
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.Matrix
 import android.graphics.Path
+import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewTreeObserver
 import app.cosmic.glass.GlassKind
@@ -98,5 +106,66 @@ class CardGlass(private val view: View) {
     private companion object {
         /** The corner of a card that stands by itself, in dp. */
         const val ROUND = 24f
+    }
+}
+
+/** Glass for a button that stands below the notifications and is moved with them. */
+class ButtonGlass(private val view: View) : Drawable() {
+    private val glass = CardGlass(view)
+    private val density = view.resources.displayMetrics.density
+    private val box = Rect()
+    private var strength = 255
+
+    init {
+        if (view.isAttachedToWindow) glass.attach()
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = glass.attach()
+
+            override fun onViewDetachedFromWindow(v: View) = glass.detach()
+        })
+    }
+
+    override fun draw(canvas: Canvas) {
+        box.set(bounds)
+        box.inset(0, (GAP * density).toInt())
+        if (!glass.draw(canvas, box, NONE, strength, apart = true)) glass.drawPopUp(canvas, box, strength)
+    }
+
+    override fun getPadding(padding: Rect): Boolean {
+        val side = (SIDE * density).toInt()
+        padding.set(side, 0, side, 0)
+        return true
+    }
+
+    override fun setAlpha(alpha: Int) {
+        strength = alpha
+        invalidateSelf()
+    }
+
+    override fun setColorFilter(filter: ColorFilter?) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    companion object {
+        /** What is left free above and below the button, and beside what is in it, in dp. */
+        private const val GAP = 4f
+        private const val SIDE = 20f
+        private val NONE = FloatArray(8)
+
+        /** Puts [button] on glass, once: it follows the theme by itself. */
+        @JvmStatic
+        fun on(button: View, press: Int) {
+            if ((button.background as? RippleDrawable)?.findDrawableByLayerId(GLASS) != null) return
+            val density = button.resources.displayMetrics.density
+            val mask = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 100 * density
+            }
+            val gap = (GAP * density).toInt()
+            button.background = RippleDrawable(ColorStateList.valueOf(press), ButtonGlass(button), InsetDrawable(mask, 0, gap, 0, gap)).apply { setId(0, GLASS) }
+        }
+
+        private const val GLASS = android.R.id.background
     }
 }

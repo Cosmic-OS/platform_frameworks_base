@@ -16,9 +16,7 @@
 
 package com.android.systemui.statusbar.notification.footer.ui.view;
 
-import static android.graphics.PorterDuff.Mode.SRC_ATOP;
 
-import static com.android.systemui.Flags.notificationFooterBackgroundTintOptimization;
 import static com.android.systemui.Flags.notificationShadeBlur;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
@@ -29,10 +27,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.IndentingPrintWriter;
@@ -42,8 +36,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.android.internal.graphics.ColorUtils;
-import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
+import com.android.systemui.cosmic.ButtonGlass;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.notification.ColorUpdateLogger;
@@ -52,7 +47,6 @@ import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.stack.AnimationProperties;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
 import com.android.systemui.statusbar.notification.stack.ViewState;
-import com.android.systemui.util.DrawableDumpKt;
 
 import java.io.PrintWriter;
 import java.util.function.Consumer;
@@ -318,65 +312,28 @@ public class FooterView extends StackScrollerDecorView {
      * Update the text and background colors for the current color palette and night mode setting.
      */
     public void updateColors() {
-        Resources.Theme theme = mContext.getTheme();
         final @ColorInt int onSurface = mContext.getColor(
                 com.android.internal.R.color.materialColorOnSurface);
-        // Same resource, separate drawables to prevent touch effects from showing on the wrong
-        // button.
-        final Drawable clearAllBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
-        final Drawable settingsBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
-        final Drawable historyBg = theme.getDrawable(R.drawable.notif_footer_btn_background);
-        final @ColorInt int scHigh;
+        final @ColorInt int press = ColorUtils.setAlphaComponent(onSurface, 0x22);
+        ButtonGlass.on(mClearAllButton, press);
+        ButtonGlass.on(mSettingsButton, press);
+        ButtonGlass.on(mHistoryButton, press);
 
-        if (!notificationFooterBackgroundTintOptimization()) {
-            if (notificationShadeBlur()) {
-                if (mIsBlurSupported) {
-                    Color backgroundColor = Color.valueOf(
-                            SurfaceEffectColors.surfaceEffect1(getContext()));
-                    scHigh = ColorUtils.setAlphaComponent(backgroundColor.toArgb(), 0xFF);
-                    // Apply alpha on background drawables.
-                    int backgroundAlpha = (int) (backgroundColor.alpha() * 0xFF);
-                    clearAllBg.setAlpha(backgroundAlpha);
-                    settingsBg.setAlpha(backgroundAlpha);
-                    if (historyBg != null) {
-                        historyBg.setAlpha(backgroundAlpha);
-                    }
-                } else {
-                    scHigh = mContext.getColor(
-                            com.android.internal.R.color.materialColorSurfaceContainer);
-                }
-            } else {
-                scHigh = mContext.getColor(
-                        com.android.internal.R.color.materialColorSurfaceContainerHigh);
-            }
-            if (scHigh != 0) {
-                final ColorFilter bgColorFilter = new PorterDuffColorFilter(scHigh, SRC_ATOP);
-                clearAllBg.setColorFilter(bgColorFilter);
-                settingsBg.setColorFilter(bgColorFilter);
-                historyBg.setColorFilter(bgColorFilter);
-            }
-        } else {
-            scHigh = 0;
-        }
-
-        mClearAllButton.setBackground(clearAllBg);
         mClearAllButton.setTextColor(onSurface);
 
-        mSettingsButton.setBackground(settingsBg);
         mSettingsButton.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
 
-        mHistoryButton.setBackground(historyBg);
         mHistoryButton.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
 
-        mSeenNotifsFooterTextView.setTextColor(onSurface);
-        mSeenNotifsFooterTextView.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
+        // This stands on the sky, and not on a card.
+        final @ColorInt int onSky = CosmicLook.skyInk(mContext);
+        mSeenNotifsFooterTextView.setTextColor(onSky);
+        mSeenNotifsFooterTextView.setCompoundDrawableTintList(ColorStateList.valueOf(onSky));
 
         ColorUpdateLogger colorUpdateLogger = ColorUpdateLogger.getInstance();
         if (colorUpdateLogger != null) {
             colorUpdateLogger.logEvent("Footer.updateColors()",
-                    "textColor(onSurface)=" + hexColorString(onSurface)
-                            + " backgroundTint(surfaceContainerHigh)=" + hexColorString(scHigh)
-                            + " background=" + DrawableDumpKt.dumpToString(settingsBg));
+                    "textColor(onSurface)=" + hexColorString(onSurface));
         }
     }
 
