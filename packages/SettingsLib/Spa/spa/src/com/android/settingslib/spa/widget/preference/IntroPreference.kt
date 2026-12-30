@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import com.android.settingslib.spa.framework.theme.OnPage
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 
@@ -65,7 +66,7 @@ internal fun IntroPreference(
     title: String,
     descriptions: List<String>,
     icon: @Composable (() -> Unit),
-) {
+) = OnPage {
     Column(
         modifier =
             Modifier

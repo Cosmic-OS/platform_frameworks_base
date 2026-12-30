@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import com.android.settingslib.flags.Flags
 import com.android.settingslib.spa.framework.common.SpaEnvironmentFactory
 
@@ -32,20 +33,24 @@ import com.android.settingslib.spa.framework.common.SpaEnvironmentFactory
 @Composable
 fun SettingsTheme(content: @Composable () -> Unit) {
     val isDarkTheme = isSystemInDarkTheme()
+    val look = SpaEnvironmentFactory.optionalInstance?.look()
+    val colors = materialColorScheme(isDarkTheme)
 
     MaterialTheme(
-        colorScheme = materialColorScheme(isDarkTheme),
+        // Rows let the card behind their group be seen.
+        colorScheme = if (look != null) colors.copy(surfaceBright = Color.Transparent) else colors,
         typography = rememberSettingsTypography(),
     ) {
         val providers = buildList {
             add(LocalContentColor provides MaterialTheme.colorScheme.onSurface)
+            add(LocalSpaLook provides look)
             if (Flags.enableFocusRingsReadOnly()) {
                 add(LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingRippleThemeConfiguration)
             }
         }
 
         CompositionLocalProvider(*providers.toTypedArray()) {
-            content()
+            if (look != null) look.Surround(content) else content()
         }
     }
 }

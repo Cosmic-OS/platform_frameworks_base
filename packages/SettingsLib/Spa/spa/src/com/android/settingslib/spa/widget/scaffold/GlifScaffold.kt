@@ -51,6 +51,7 @@ import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsSize
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+import com.android.settingslib.spa.framework.theme.pageBackground
 import com.android.settingslib.spa.framework.theme.settingsBackground
 import com.android.settingslib.spa.framework.theme.toMediumWeight
 import com.android.settingslib.spa.widget.ui.SettingsIntro
@@ -72,7 +73,7 @@ fun GlifScaffold(
 ) {
     ActivityTitle(title)
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.settingsBackground,
+        containerColor = pageBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { innerPadding ->
         BoxWithConstraints(

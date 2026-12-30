@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.android.settingslib.flags.Flags.enableFocusRingsReadOnly
 import com.android.settingslib.spa.framework.compose.highlightBackground
 import com.android.settingslib.spa.framework.compose.thenIf
+import com.android.settingslib.spa.framework.theme.OnPage
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsOpacity.alphaForEnabled
 import com.android.settingslib.spa.framework.theme.SettingsShape
@@ -75,35 +77,40 @@ internal fun BaseLayout(
     } else {
         LocalIndication.current
     }
-    CompositionLocalProvider(LocalIndication provides activeIndication) {
-        Row(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {}
-                    .thenIf(isSpaExpressiveEnabled) {
-                        Modifier.heightIn(min = SettingsDimension.preferenceMinHeight)
-                    }
-                    .thenIf(isSpaExpressiveEnabled && LocalIsInCategory.current) {
-                        Modifier.highlightBackground(
-                            originalColor = surfaceBright,
-                            shape = currentShape,
-                        )
-                    }
-                    .padding(end = paddingEnd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val alphaModifier = Modifier.alphaForEnabled(enabled())
-            BaseIcon(icon, alphaModifier, paddingStart)
-            Titles(
-                title = title,
-                titleContentDescription = titleContentDescription,
-                subTitle = subTitle,
-                modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
-            )
-            widget()
+    val layout = @Composable {
+        CompositionLocalProvider(LocalIndication provides activeIndication) {
+            Row(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {}
+                        .thenIf(isSpaExpressiveEnabled) {
+                            Modifier.heightIn(min = SettingsDimension.preferenceMinHeight)
+                        }
+                        .thenIf(isSpaExpressiveEnabled && LocalIsInCategory.current) {
+                            Modifier.highlightBackground(
+                                originalColor = surfaceBright,
+                                shape = currentShape,
+                            )
+                        }
+                        .padding(end = paddingEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val alphaModifier = Modifier.alphaForEnabled(enabled())
+                BaseIcon(icon, alphaModifier, paddingStart)
+                Titles(
+                    title = title,
+                    titleContentDescription = titleContentDescription,
+                    subTitle = subTitle,
+                    modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
+                )
+                widget()
+            }
         }
     }
+    // A row outside of a group stands on the page, unless something else around it has set a colour.
+    val isOnPage = !LocalIsInCategory.current && LocalContentColor.current == MaterialTheme.colorScheme.onSurface
+    if (isOnPage) OnPage(layout) else layout()
 }
 
 @Composable

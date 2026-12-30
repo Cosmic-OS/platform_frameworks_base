@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.android.settingslib.spa.framework.theme.OnPage
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -42,7 +43,7 @@ fun Footer(footerText: String) {
 }
 
 @Composable
-fun Footer(content: @Composable () -> Unit) {
+fun Footer(content: @Composable () -> Unit) = OnPage {
     Column(Modifier.padding(SettingsDimension.footerPadding)) {
         Icon(
                 imageVector = Icons.Outlined.Info,

@@ -22,6 +22,7 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import com.android.settingslib.spa.framework.theme.SpaLook
 import com.android.settingslib.spa.framework.util.SystemProperties
 import com.android.settingslib.spa.restricted.RestrictedRepository
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +118,10 @@ abstract class SpaEnvironment(context: Context) {
     open val isSpaExpressiveEnabled by lazy {
         SystemProperties.getBoolean("is_expressive_design_enabled", false)
     }
+
+    /** Specify how pages look, or null for the usual look. */
+    @Composable
+    open fun look(): SpaLook? = null
 
     /** Specify the [RestrictedRepository]. */
     open fun getRestrictedRepository(context: Context): RestrictedRepository? = null

@@ -33,7 +33,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.android.settingslib.flags.Flags
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
 import com.android.settingslib.spa.framework.theme.SettingsRadius
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -72,6 +74,7 @@ fun LazyCategory(
     groupTitle: ((index: Int) -> String?)? = null,
     content: @Composable (index: Int) -> Unit,
 ) {
+    val look = LocalSpaLook.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding =
@@ -81,7 +84,7 @@ fun LazyCategory(
                 end = SettingsSpace.small1,
                 bottom = bottomPadding,
             ),
-        verticalArrangement = Arrangement.spacedBy(SettingsSpace.extraSmall1),
+        verticalArrangement = Arrangement.spacedBy(if (look != null) 0.dp else SettingsSpace.extraSmall1),
         state = state,
     ) {
         item(contentType = "header") { header() }
@@ -116,7 +119,8 @@ fun LazyCategory(
             } else {
                 Modifier.clip(shape)
             }
-            Box(modifier = boxModifier) {
+            val card = look?.card(above = !isFirstInGroup, below = !isLastInGroup) ?: Modifier
+            Box(modifier = card.then(boxModifier)) {
                 val providers = buildList {
                     add(LocalIsInCategory provides true)
                     if (Flags.enableFocusRings()) {

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.settingslib.spa.framework.compose.thenIf
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsShape
 import com.android.settingslib.spa.framework.theme.SettingsSpace
@@ -65,7 +66,7 @@ fun CategoryTitle(title: String) {
                     else SettingsDimension.itemPaddingEnd,
                 bottom = SettingsSpace.extraSmall4,
             ),
-        color = MaterialTheme.colorScheme.primary,
+        color = LocalSpaLook.current?.muted ?: MaterialTheme.colorScheme.primary,
         style =
             if (isSpaExpressiveEnabled) MaterialTheme.typography.labelLargeEmphasized
             else MaterialTheme.typography.labelMedium,
@@ -95,9 +96,11 @@ fun Category(
             }
     ) {
         if (title != null && displayTitle) CategoryTitle(title = title)
+        val look = LocalSpaLook.current
         Column(
             modifier =
                 modifier
+                    .then(look?.card() ?: Modifier)
                     .onGloballyPositioned { coordinates ->
                         displayTitle = coordinates.size.height > 0
                     }
@@ -105,7 +108,7 @@ fun Category(
                         Modifier.fillMaxWidth().clip(SettingsShape.CornerLarge2)
                     },
             verticalArrangement =
-                if (isSpaExpressiveEnabled) Arrangement.spacedBy(SettingsSpace.extraSmall1)
+                if (isSpaExpressiveEnabled && look == null) Arrangement.spacedBy(SettingsSpace.extraSmall1)
                 else Arrangement.Top,
             content = { CompositionLocalProvider(LocalIsInCategory provides true) { content() } },
         )

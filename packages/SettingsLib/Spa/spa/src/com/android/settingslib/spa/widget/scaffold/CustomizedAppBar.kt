@@ -83,9 +83,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+import com.android.settingslib.spa.framework.theme.pageBackground
 import com.android.settingslib.spa.framework.theme.settingsBackground
 import kotlin.math.abs
 import kotlin.math.max
@@ -181,6 +183,7 @@ private fun Title(title: String, maxLines: Int = Int.MAX_VALUE, paddingStart: Dp
         modifier =
             Modifier.padding(start = paddingStart, end = SettingsDimension.itemPaddingEnd)
                 .semantics { heading() },
+        fontFamily = LocalSpaLook.current?.titleFont,
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
     )
@@ -190,11 +193,11 @@ private fun Title(title: String, maxLines: Int = Int.MAX_VALUE, paddingStart: Dp
 private fun topAppBarColors() =
     if (isSpaExpressiveEnabled) {
         TopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            actionIconContentColor = MaterialTheme.colorScheme.primary,
+            containerColor = pageBackground,
+            scrolledContainerColor = pageBackground,
+            navigationIconContentColor = LocalSpaLook.current?.ink ?: MaterialTheme.colorScheme.onSurface,
+            titleContentColor = LocalSpaLook.current?.ink ?: MaterialTheme.colorScheme.onSurface,
+            actionIconContentColor = LocalSpaLook.current?.ink ?: MaterialTheme.colorScheme.primary,
         )
     } else {
         TopAppBarColors(

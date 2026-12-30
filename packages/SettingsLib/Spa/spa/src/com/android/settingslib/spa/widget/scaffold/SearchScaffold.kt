@@ -72,6 +72,7 @@ import com.android.settingslib.spa.framework.compose.horizontalValues
 import com.android.settingslib.spa.framework.theme.SettingsOpacity
 import com.android.settingslib.spa.framework.theme.SettingsShape
 import com.android.settingslib.spa.framework.theme.SettingsTheme
+import com.android.settingslib.spa.framework.theme.pageBackground
 import com.android.settingslib.spa.framework.theme.settingsBackground
 import com.android.settingslib.spa.widget.preference.Preference
 import com.android.settingslib.spa.widget.preference.PreferenceModel
@@ -111,7 +112,7 @@ fun SearchScaffold(
                 onFocusRequested = { hasFocused = true },
             )
         },
-        containerColor = MaterialTheme.colorScheme.settingsBackground,
+        containerColor = pageBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { paddingValues ->
         Box(

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.framework.compose.contentDescription
+import com.android.settingslib.spa.framework.theme.OnPage
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsOpacity.alphaForEnabled
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -123,7 +124,7 @@ fun SettingsIntro(
 }
 
 @Composable
-fun PlaceholderTitle(title: String) {
+fun PlaceholderTitle(title: String) = OnPage {
     Box(
         modifier = Modifier
             .fillMaxSize()
