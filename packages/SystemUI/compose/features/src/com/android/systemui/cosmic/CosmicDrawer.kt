@@ -260,13 +260,14 @@ private fun FallingCard(fall: Fall, modifier: Modifier) {
 
 private fun hourNow() = LocalTime.now().run { hour + minute / 60f }
 
-/** The day, and what is worth knowing right now: an alarm within a day, and how far the phone is charged. */
+/** The day, and what is worth knowing right now: the weather, an alarm within a day, and how far the phone is charged. */
 @Composable
 fun livingLine(viewModel: ShadeHeaderViewModel): String {
     val context = LocalContext.current
     val alarm = viewModel.nextAlarmTime?.takeIf { it - System.currentTimeMillis() in 0..DAY }
     return listOfNotNull(
         viewModel.clockViewModel.dateTexts.longerDateText,
+        CosmicLook.weather?.takeIf { it.isFresh() }?.text,
         alarm?.let { stringResource(R.string.cosmic_alarm, DateFormat.getTimeFormat(context).format(Date(it))) },
         viewModel.chargingLevel?.let { stringResource(R.string.cosmic_charging, it) },
     ).joinToString("  \u00b7  ")

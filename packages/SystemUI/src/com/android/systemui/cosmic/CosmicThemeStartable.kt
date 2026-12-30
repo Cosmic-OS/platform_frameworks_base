@@ -23,6 +23,7 @@ import android.os.UserHandle
 import android.provider.Settings
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.world.PhoneTheme
+import app.cosmic.world.PhoneWeather
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
@@ -47,15 +48,28 @@ constructor(
         override fun onChange(selfChange: Boolean) = read()
     }
 
+    private val weatherObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = readWeather()
+    }
+
     override fun start() {
         settings.registerContentObserverForUserSync(PhoneTheme.WORN, observer, UserHandle.USER_ALL)
+        settings.registerContentObserverForUserSync(PhoneWeather.SETTING, weatherObserver, UserHandle.USER_ALL)
         userTracker.addCallback(
             object : UserTracker.Callback {
-                override fun onUserChanged(newUser: Int, userContext: Context) = read()
+                override fun onUserChanged(newUser: Int, userContext: Context) {
+                    read()
+                    readWeather()
+                }
             },
             mainExecutor,
         )
         read()
+        readWeather()
+    }
+
+    private fun readWeather() {
+        CosmicLook.weather = PhoneWeather.of(settings.getStringForUser(PhoneWeather.SETTING, userTracker.userId))
     }
 
     private fun read() {
