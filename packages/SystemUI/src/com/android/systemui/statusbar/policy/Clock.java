@@ -49,6 +49,7 @@ import com.android.settingslib.applications.InterestingConfigChanges;
 import com.android.systemui.Dependency;
 import com.android.systemui.FontSizeUtils;
 import com.android.systemui.broadcast.BroadcastDispatcher;
+import com.android.systemui.cosmic.CosmicLetters;
 import com.android.systemui.demomode.DemoModeCommandReceiver;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.plugins.DarkIconDispatcher.DarkReceiver;
@@ -342,6 +343,7 @@ public class Clock extends TextView implements
 
     private void reloadDimens() {
         FontSizeUtils.updateFontSize(this, R.dimen.status_bar_clock_size);
+        setTypeface(CosmicLetters.clock(getContext()));
 
         if (mShouldApplyPadding) {
             int startPadding;

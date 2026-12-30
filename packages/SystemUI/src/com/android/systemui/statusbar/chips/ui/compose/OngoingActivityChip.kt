@@ -59,6 +59,8 @@ import com.android.systemui.common.shared.model.Icon.Loaded as LoadedIcon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.dropColors
+import com.android.systemui.cosmic.dropIconColors
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
@@ -71,6 +73,8 @@ fun OngoingActivityChip(
     model: OngoingActivityChipModel.Active,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
+    /** Kept free at the end, for a camera in the drop. */
+    roomAtEnd: Dp = 0.dp,
 ) {
     val contentDescription =
         when (val icon = model.icon) {
@@ -82,7 +86,7 @@ fun OngoingActivityChip(
         }
 
     val borderStroke =
-        model.colors.outline(LocalContext.current)?.let {
+        dropColors(model.colors).outline(LocalContext.current)?.let {
             BorderStroke(dimensionResource(R.dimen.ongoing_activity_chip_outline_width), Color(it))
         }
 
@@ -114,7 +118,7 @@ fun OngoingActivityChip(
         }
 
     Expandable(
-        color = Color(model.colors.background(LocalContext.current).defaultColor),
+        color = Color(dropColors(model.colors).background(LocalContext.current).defaultColor),
         shape =
             RoundedCornerShape(dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius)),
         modifier =
@@ -164,7 +168,7 @@ fun OngoingActivityChip(
         defaultMinSize = false,
         transitionControllerFactory = model.transitionManager?.controllerFactory,
     ) {
-        ChipBody(model, iconViewStore, minWidth = minWidth)
+        ChipBody(model, iconViewStore, minWidth = minWidth, modifier = Modifier.padding(end = roomAtEnd))
     }
 }
 
@@ -198,7 +202,11 @@ private fun ChipBody(
                 ),
     ) {
         model.icon?.let {
-            ChipIcon(viewModel = it, iconViewStore = iconViewStore, colors = model.colors)
+            ChipIcon(
+                viewModel = it,
+                iconViewStore = iconViewStore,
+                colors = dropIconColors(model.colors),
+            )
         }
 
         val isIconOnly = model.content is OngoingActivityChipModel.Content.IconOnly
@@ -206,7 +214,7 @@ private fun ChipBody(
             ChipContent(
                 viewModel = model.content,
                 icon = model.icon,
-                colors = model.colors,
+                colors = dropColors(model.colors),
                 modifier = Modifier.sysuiResTag(STATUS_BAR_CHIP_CONTENT_ID),
             )
         }
