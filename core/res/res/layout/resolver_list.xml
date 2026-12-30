@@ -36,7 +36,7 @@
         android:paddingStart="@dimen/resolver_edge_margin"
         android:paddingEnd="@dimen/resolver_edge_margin"
         android:paddingBottom="@dimen/resolver_title_padding_bottom"
-        android:background="@drawable/bottomsheet_background">
+        android:background="@null">
 
         <TextView
             android:id="@+id/profile_button"
@@ -70,7 +70,7 @@
         android:layout_alwaysShow="true"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="?attr/colorBackground"
+        android:background="@null"
         android:foreground="?attr/dividerVertical" />
 
     <FrameLayout
@@ -78,7 +78,7 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorBackground"/>
+        android:background="@null"/>
 
     <TabHost
         android:id="@+id/profile_tabhost"
@@ -87,7 +87,7 @@
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
         android:accessibilityTraversalAfter="@id/title"
-        android:background="?attr/colorBackground">
+        android:background="@null">
         <LinearLayout
             android:orientation="vertical"
             android:layout_width="match_parent"
@@ -117,13 +117,13 @@
         android:layout_height="wrap_content"
         android:layout_alwaysShow="true"
         android:orientation="vertical"
-        android:background="?attr/colorBackground"
+        android:background="@null"
         android:layout_ignoreOffset="true">
         <View
             android:id="@+id/resolver_button_bar_divider"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="?attr/colorBackground"
+            android:background="@null"
             android:foreground="?attr/dividerVertical" />
         <LinearLayout
             android:id="@+id/button_bar"

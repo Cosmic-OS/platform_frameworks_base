@@ -32,7 +32,7 @@
         android:layout_height="wrap_content"
         android:layout_alwaysShow="true"
         android:elevation="0dp"
-        android:background="@drawable/bottomsheet_background">
+        android:background="@null">
 
         <ImageView
             android:id="@+id/drag"
@@ -70,7 +70,7 @@
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
-        android:background="?attr/colorBackground">
+        android:background="@null">
         <LinearLayout
             android:orientation="vertical"
             android:layout_width="match_parent"

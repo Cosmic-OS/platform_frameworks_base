@@ -30,8 +30,8 @@
                android:layout_width="@dimen/resolver_icon_size"
                android:layout_height="@dimen/resolver_icon_size"
                android:layout_gravity="start|center_vertical"
-               android:layout_marginStart="@dimen/resolver_icon_margin"
-               android:layout_marginEnd="@dimen/resolver_icon_margin"
+               android:layout_marginStart="@dimen/resolver_edge_margin"
+               android:layout_marginEnd="16dp"
                android:layout_marginTop="12dp"
                android:layout_marginBottom="12dp"
                android:scaleType="fitCenter" />

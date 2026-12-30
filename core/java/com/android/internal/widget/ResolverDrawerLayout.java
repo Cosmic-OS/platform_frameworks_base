@@ -47,6 +47,7 @@ import android.widget.AbsListView;
 import android.widget.OverScroller;
 
 import com.android.internal.R;
+import com.android.internal.graphics.drawable.GlassDialogDrawable;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 
@@ -117,6 +118,12 @@ public class ResolverDrawerLayout extends ViewGroup implements DismissableView {
 
     private Drawable mScrollIndicatorDrawable;
 
+    /** The pane that everything in the sheet stands on. */
+    private final GlassDialogDrawable mGlass;
+
+    /** Where the bar at the bottom begins. What scrolls ends there, as the bar is clear. */
+    private int mBarTop;
+
     private OnDismissListener mOnDismissedListener;
     private RunOnDismissedListener mRunOnDismissedListener;
     private OnCollapsedChangedListener mOnCollapsedChangedListener;
@@ -173,6 +180,11 @@ public class ResolverDrawerLayout extends ViewGroup implements DismissableView {
         a.recycle();
 
         mScrollIndicatorDrawable = mContext.getDrawable(R.drawable.scroll_indicator_material);
+
+        mGlass = new GlassDialogDrawable();
+        mGlass.setCornerRadius(getResources().getDimension(R.dimen.config_bottomDialogCornerRadius));
+        mGlass.applyTheme(context.getTheme());
+        mGlass.setCallback(this);
 
         mScroller = new OverScroller(context, AnimationUtils.loadInterpolator(context,
                 android.R.interpolator.decelerate_quint));
@@ -956,6 +968,46 @@ public class ResolverDrawerLayout extends ViewGroup implements DismissableView {
         }
 
         return performAccessibilityActionCommon(action);
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        View header = null;
+        mBarTop = Integer.MAX_VALUE;
+        for (int i = 0; i < getChildCount(); i++) {
+            final View child = getChildAt(i);
+            if (child.getVisibility() == GONE) {
+                continue;
+            }
+            final LayoutParams lp = (LayoutParams) child.getLayoutParams();
+            if (header == null && lp.alwaysShow) {
+                header = child;
+            }
+            if (lp.alwaysShow && lp.ignoreOffset) {
+                mBarTop = Math.min(mBarTop, child.getTop());
+            }
+        }
+        if (header != null) {
+            // A sheet goes on below the edge of the screen, where its lower corners are out of sight.
+            final int bottom = getHeight() + header.getHeight()
+                    + getResources().getDimensionPixelSize(R.dimen.config_bottomDialogCornerRadius);
+            mGlass.setBounds(header.getLeft(), header.getTop(), header.getRight(), bottom);
+            mGlass.draw(canvas);
+        }
+        super.dispatchDraw(canvas);
+    }
+
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        final LayoutParams lp = (LayoutParams) child.getLayoutParams();
+        if (lp.ignoreOffset || child.getBottom() <= mBarTop) {
+            return super.drawChild(canvas, child, drawingTime);
+        }
+        final int saved = canvas.save();
+        canvas.clipRect(0, 0, getWidth(), mBarTop);
+        final boolean more = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(saved);
+        return more;
     }
 
     @Override

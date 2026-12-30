@@ -37,7 +37,7 @@
         android:paddingStart="@dimen/resolver_edge_margin"
         android:paddingEnd="@dimen/resolver_edge_margin"
         android:paddingBottom="@dimen/resolver_title_padding_bottom"
-        android:background="@drawable/bottomsheet_background">
+        android:background="@null">
 
         <ImageView
             android:id="@+id/icon"
@@ -70,7 +70,7 @@
       android:paddingHorizontal="24dp"
       android:paddingBottom="48dp"
       android:visibility="gone"
-      android:background="?attr/colorBackground"
+      android:background="@null"
       android:orientation="horizontal">
 
       <ImageView
@@ -102,7 +102,7 @@
         android:paddingTop="32dp"
         android:paddingBottom="@dimen/resolver_button_bar_spacing"
         android:orientation="vertical"
-        android:background="?attr/colorBackground">
+        android:background="@null">
         <LinearLayout
             style="?attr/buttonBarStyle"
             android:layout_width="match_parent"

@@ -29,7 +29,7 @@
         android:layout_height="wrap_content"
         android:layout_alwaysShow="true"
         android:orientation="vertical"
-        android:background="@drawable/bottomsheet_background"
+        android:background="@null"
         android:paddingTop="@dimen/resolver_small_margin"
         android:elevation="@dimen/resolver_elevation">
 
@@ -149,7 +149,7 @@
         android:layout_alwaysShow="true"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="?attr/colorBackground"
+        android:background="@null"
         android:foreground="?attr/dividerVertical" />
 
     <FrameLayout
@@ -158,7 +158,7 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorBackground"/>
+        android:background="@null"/>
 
     <TabHost
         android:layout_alwaysShow="true"
@@ -167,7 +167,7 @@
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
-        android:background="?attr/colorBackground">
+        android:background="@null">
         <LinearLayout
             android:orientation="vertical"
             android:layout_width="match_parent"
@@ -183,7 +183,7 @@
                 android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="?attr/colorBackground"
+                android:background="@null"
                 android:foreground="?attr/dividerVertical"/>
             <FrameLayout
                 android:id="@android:id/tabcontent"
@@ -201,6 +201,6 @@
         android:layout_alwaysShow="true"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="?attr/colorBackground"
+        android:background="@null"
         android:foreground="?attr/dividerVertical" />
 </com.android.internal.widget.ResolverDrawerLayout>
