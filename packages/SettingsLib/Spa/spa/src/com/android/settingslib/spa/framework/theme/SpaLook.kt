@@ -39,6 +39,9 @@ interface SpaLook {
     /** What everything on a page can see through its composition. */
     @Composable fun Surround(content: @Composable () -> Unit)
 
+    /** Whoever draws what is behind the page may want to know that the one called [title] is there. */
+    @Composable fun Titled(title: String) = Unit
+
     /** The card behind a group of settings, or behind one row of it if the group goes on [above] or [below] that row. */
     @Composable fun card(above: Boolean = false, below: Boolean = false): Modifier
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.settingslib.spa.framework.compose.getActivity
 import com.android.settingslib.spa.framework.compose.horizontalValues
 import com.android.settingslib.spa.framework.compose.verticalValues
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.theme.pageBackground
 import com.android.settingslib.spa.framework.theme.settingsBackground
@@ -79,6 +80,7 @@ internal fun ActivityTitle(title: String) {
     LaunchedEffect(true) {
         context.getActivity()?.title = title
     }
+    LocalSpaLook.current?.Titled(title)
 }
 
 @Preview
