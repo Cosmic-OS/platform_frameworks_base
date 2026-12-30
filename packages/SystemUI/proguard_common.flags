@@ -12,6 +12,9 @@
   void <init>();
 }
 
+# Named in drawables
+-keep class com.android.systemui.cosmic.DialogGlass { <init>(); }
+
 # Keep the wm shell lib
 # TODO(b/373579455): Evaluate if <init> needs to be kept.
 -keep class com.android.wm.shell.* {

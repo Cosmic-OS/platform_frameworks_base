@@ -16,21 +16,33 @@
 
 package com.android.systemui.cosmic
 
+import android.content.res.Resources
 import android.graphics.Canvas
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.util.AttributeSet
 import android.view.CrossWindowBlurListeners
 import android.view.View
+import androidx.annotation.Keep
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import app.cosmic.glass.GlassLight
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import kotlin.math.min
 import kotlin.math.roundToInt
+import org.xmlpull.v1.XmlPullParser
 
 /** Glass in a window over another app. What is behind belongs to that app, so the system's compositor frosts it for us. */
 class WindowGlass(private val view: View) {
@@ -87,4 +99,80 @@ class WindowGlass(private val view: View) {
 fun rememberWindowGlass(): WindowGlass {
     val view = LocalView.current
     return remember(view) { WindowGlass(view) }
+}
+
+/** Glass for a sheet that rises from the bottom edge of the screen: round at the top, and going on below the edge. */
+@Composable
+fun Modifier.sheetGlass(corner: Dp): Modifier {
+    val glass = rememberWindowGlass()
+    val tint = dialogTint(isSystemInDarkTheme())
+    return this then
+        Modifier.drawWithContent {
+            val round = corner.toPx()
+            drawIntoCanvas {
+                val canvas = it.nativeCanvas
+                canvas.save()
+                canvas.clipRect(0f, 0f, size.width, size.height)
+                glass.draw(canvas, 0f, 0f, size.width, size.height + round, round, tint)
+                glass.light(canvas, 0f, 0f, size.width, size.height + round, round)
+                canvas.restore()
+            }
+            drawContent()
+        }
+}
+
+/** There is text all over a dialog, so its glass is less clear than that of a slider. */
+private fun dialogTint(night: Boolean): Color = CosmicLook.cardTint(night).copy(alpha = if (night) 0.62f else 0.72f)
+
+/**
+ * The background of every dialog, named in the dialog themes. It is a shape like the one it stands in for, as dialogs grow
+ * out of tiles by changing the corners and the colour of their shape.
+ */
+@Keep
+class DialogGlass : GradientDrawable() {
+    private var night = true
+    private var glass: WindowGlass? = null
+    private var host: View? = null
+
+    override fun inflate(r: Resources, parser: XmlPullParser, attrs: AttributeSet, theme: Resources.Theme?) {
+        super.inflate(r, parser, attrs, theme)
+        night = (theme?.resources ?: r).configuration.isNightModeActive
+    }
+
+    /** A copy made from the shape's own state would be a plain shape, so this is read anew each time. That also means that its corners can't come from the theme. */
+    override fun getConstantState(): ConstantState? = null
+
+    /** A shadow would be seen through the glass. */
+    override fun getOutline(outline: Outline) {
+        super.getOutline(outline)
+        outline.alpha = 0f
+    }
+
+    override fun draw(canvas: Canvas) {
+        val glass = glass() ?: return super.draw(canvas)
+        val radii = cornerRadii
+        val most = min(bounds.width(), bounds.height()) / 2f
+        val top = min(radii?.get(0) ?: cornerRadius, most)
+        // A sheet has corners only at the top. It goes on below the edge of the screen.
+        val beyond = if (top >= 1f && (radii?.get(4) ?: top) < 1f) top else 0f
+        val left = bounds.left.toFloat()
+        val right = bounds.right.toFloat()
+        val bottom = bounds.bottom + beyond
+        canvas.save()
+        canvas.clipRect(bounds)
+        glass.draw(canvas, left, bounds.top.toFloat(), right, bottom, top, dialogTint(night), alpha = alpha / 255f)
+        glass.light(canvas, left, bounds.top.toFloat(), right, bottom, top, alpha / 255f)
+        canvas.restore()
+    }
+
+    /** While a dialog grows out of a tile, its background is taken from its view and drawn by something else. */
+    private fun glass(): WindowGlass? {
+        var from: Any? = callback
+        while (from is Drawable) from = from.callback
+        if (from is View && from !== host) {
+            host = from
+            glass = WindowGlass(from)
+        }
+        return glass
+    }
 }

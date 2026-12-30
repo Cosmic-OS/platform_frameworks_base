@@ -43,19 +43,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
@@ -71,14 +67,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
-import com.android.internal.graphics.ColorUtils
-import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.keyboard.shortcut.ui.composable.hasCompactWindowSize
+import com.android.systemui.cosmic.sheetGlass
 import com.android.systemui.res.R
-import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
 import kotlin.math.roundToInt
 
 /**
@@ -204,45 +196,6 @@ fun SystemUIDialogFactory.createBottomSheet(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 val radius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
-                val isBlurSupported by
-                    dialog.blurInteractor!!.isBlurCurrentlySupported.collectAsStateWithLifecycle()
-                val isBlurEnabled = isVolumeAndPowerBlurEnabled()
-                val backgroundBlurModifier =
-                    if (isBlurEnabled) {
-                        val bottomsheetBlurRadius =
-                            dimensionResource(R.dimen.bottomsheet_blur_radius)
-                        val cornerRadius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
-                        val drawable = remember { createBackgroundBlurDrawable(dialog) }
-
-                        if (isBlurSupported) {
-                            Modifier.drawBehind {
-                                drawable.apply {
-                                    setBlurRadius(bottomsheetBlurRadius.roundToPx())
-                                    setCornerRadius(cornerRadius.toPx())
-                                }
-                                drawIntoCanvas { canvas ->
-                                    drawable.setBounds(
-                                        0,
-                                        0,
-                                        size.width.toInt(),
-                                        size.height.toInt(),
-                                    )
-                                    drawable.draw(canvas.nativeCanvas)
-                                }
-                            }
-                        } else {
-                            SideEffect {
-                                drawable.apply {
-                                    // Stop BackgroundBlurDrawable from dispatching blur regions
-                                    // to SF since now blur radius is set to 0.
-                                    setBlurRadius(0)
-                                }
-                            }
-                            null
-                        }
-                    } else {
-                        null
-                    }
                 Surface(
                     modifier =
                         Modifier.bottomSheetPaddings()
@@ -253,23 +206,10 @@ fun SystemUIDialogFactory.createBottomSheet(
                                     if (maxWidth.isSpecified) maxWidth
                                     else DraggableBottomSheet.MaxWidth
                             )
-                            .then(backgroundBlurModifier ?: Modifier),
+                            .sheetGlass(radius),
                     shape = RoundedCornerShape(topStart = radius, topEnd = radius),
-                    color =
-                        if (isBlurEnabled) {
-                            if (isBlurSupported) {
-                                Color(
-                                    ColorUtils.compositeColors(
-                                        LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
-                                        LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
-                                    )
-                                )
-                            } else {
-                                LocalAndroidColorScheme.current.surfaceEffect0Fallback
-                            }
-                        } else {
-                            containerColorProvider()
-                        },
+                    color = Color.Transparent,
+                    contentColor = contentColorFor(containerColorProvider()),
                 ) {
                     Box(
                         Modifier.padding(
@@ -295,12 +235,6 @@ fun SystemUIDialogFactory.createBottomSheet(
             }
         },
     )
-}
-
-private fun createBackgroundBlurDrawable(dialog: Dialog): BackgroundBlurDrawable {
-    val blurDrawable = dialog.window!!.decorView.getViewRootImpl().createBackgroundBlurDrawable()
-    blurDrawable.setBlurRadius(0)
-    return blurDrawable
 }
 
 private enum class DragAnchors(val fraction: Float) {
