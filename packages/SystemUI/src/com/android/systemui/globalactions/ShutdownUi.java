@@ -22,7 +22,9 @@ import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.nearby.NearbyManager;
 import android.net.platform.flags.Flags;
 import android.os.PowerManager;
@@ -37,8 +39,8 @@ import android.widget.TextView;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
-import com.android.systemui.FontStyles;
-import com.android.systemui.scrim.ScrimDrawable;
+import com.android.systemui.cosmic.CosmicLook;
+import com.android.systemui.cosmic.ShutdownSky;
 
 import javax.inject.Inject;
 
@@ -64,14 +66,8 @@ public class ShutdownUi {
      * @return Shutdown dialog.
      */
     public Dialog showShutdownUi(boolean isReboot, String reason, boolean rebootCustom) {
-        ScrimDrawable background = new ScrimDrawable();
-
         final Dialog d = new Dialog(mContext,
                 com.android.systemui.res.R.style.Theme_SystemUI_Dialog_GlobalActions);
-
-        float backgroundAlpha = mContext.getResources().getFloat(
-                com.android.systemui.res.R.dimen.shutdown_scrim_behind_alpha);
-        background.setAlpha((int) (backgroundAlpha * 255));
 
         // Window initialization
         Window window = d.getWindow();
@@ -94,36 +90,37 @@ public class ShutdownUi {
                         | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
-        window.setBackgroundDrawable(background);
+        window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         window.setWindowAnimations(com.android.systemui.res.R.style.Animation_ShutdownUi);
 
-        d.setContentView(getShutdownDialogContent(isReboot));
-        d.setCancelable(false);
-
-        int color = mContext.getResources().getColor(
-                com.android.systemui.res.R.color.global_actions_shutdown_ui_text,
-                mContext.getTheme());
-
-        ProgressBar bar = d.findViewById(R.id.progress);
-        bar.getIndeterminateDrawable().setTint(color);
-
-        TextView reasonView = d.findViewById(R.id.text1);
-        TextView messageView = d.findViewById(R.id.text2);
-
-        reasonView.setTextColor(color);
-        messageView.setTextColor(color);
-
-        Typeface typeface = Typeface.create(FontStyles.GSF_LABEL_LARGE_EMPHASIZED,
-                Typeface.NORMAL);
-        reasonView.setTypeface(typeface);
-        messageView.setTypeface(typeface);
-
-        messageView.setText(getRebootMessage(isReboot, reason, rebootCustom));
+        String message = mContext.getString(getRebootMessage(isReboot, reason, rebootCustom));
         String rebootReasonMessage = getReasonMessage(reason, rebootCustom);
-        if (rebootReasonMessage != null) {
-            reasonView.setVisibility(View.VISIBLE);
-            reasonView.setText(rebootReasonMessage);
+        int layout = getShutdownDialogContent(isReboot);
+        View more = null;
+        if (layout != R.layout.shutdown_dialog) {
+            // How to find the phone while it is off.
+            more = d.getLayoutInflater().inflate(layout, null);
+            int color = CosmicLook.skyInk(mContext);
+            Typeface typeface = mContext.getResources().getFont(app.cosmic.R.font.cosmic_jost);
+
+            ProgressBar bar = more.findViewById(R.id.progress);
+            bar.getIndeterminateDrawable().setTint(color);
+
+            TextView reasonView = more.findViewById(R.id.text1);
+            TextView messageView = more.findViewById(R.id.text2);
+            reasonView.setTextColor(color);
+            messageView.setTextColor(color);
+            reasonView.setTypeface(typeface);
+            messageView.setTypeface(typeface);
+
+            messageView.setText(message);
+            if (rebootReasonMessage != null) {
+                reasonView.setVisibility(View.VISIBLE);
+                reasonView.setText(rebootReasonMessage);
+            }
         }
+        d.setContentView(new ShutdownSky(d.getContext(), message, rebootReasonMessage, more));
+        d.setCancelable(false);
 
         d.show();
 

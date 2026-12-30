@@ -18,27 +18,26 @@ package com.android.systemui.globalactions;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertNull;
+import static junit.framework.Assert.assertTrue;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Dialog;
-import android.content.res.Resources;
 import android.nearby.NearbyManager;
 import android.net.platform.flags.Flags;
 import android.os.PowerManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
+import android.view.ViewGroup;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.cosmic.ShutdownSky;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -152,19 +151,13 @@ public class ShutdownUiTest extends SysuiTestCase {
      */
     @TestableLooper.RunWithLooper(setAsMainLooper = true)
     @Test
-    public void showShutdownUi_loadsShutdownTextColorAndAlpha() {
+    public void showShutdownUi_showsTheSky() {
         this.allowTestableLooperAsMainThread();
-
-        Resources mockResources = spy(mContext.getResources());
-        when(mContext.getResources()).thenReturn(mockResources);
 
         Dialog dialog = mShutdownUi.showShutdownUi(false, "test", false);
         try {
-            verify(mockResources).getFloat(
-                    eq(com.android.systemui.res.R.dimen.shutdown_scrim_behind_alpha));
-            verify(mockResources).getColor(
-                    eq(com.android.systemui.res.R.color.global_actions_shutdown_ui_text),
-                    any());
+            ViewGroup content = dialog.findViewById(android.R.id.content);
+            assertTrue(content.getChildAt(0) instanceof ShutdownSky);
         } finally {
             dialog.dismiss();
         }

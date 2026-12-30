@@ -20,6 +20,8 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import android.view.View
+import android.widget.FrameLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -93,7 +95,9 @@ import app.cosmic.world.drawAwayGas
 import app.cosmic.world.drawAwayWorld
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.res.R
+import com.android.systemui.cosmic.PowerSky.Companion.scale
 import java.time.LocalTime
 import kotlin.math.PI
 import kotlin.math.cos
@@ -358,13 +362,13 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
         const val MOST = 8
 
         private val EMERGENCY = Color(0xFFD5382F)
-        private val BODY = Face(app.cosmic.R.font.cosmic_jost, 400, 18f, variable = true).family
+        internal val BODY = Face(app.cosmic.R.font.cosmic_jost, 400, 18f, variable = true).family
         private val LABEL = Face(app.cosmic.R.font.cosmic_jost, 500, 15f, variable = true).family
 
         /** The theme's planet stays out of the picture. */
-        private val ABOVE = Hero(0.5f, -0.4f, 0.3f)
+        internal val ABOVE = Hero(0.5f, -0.4f, 0.3f)
 
-        private fun Density.scale(width: Float, height: Float) = (min(width, height) / 390.dp.toPx()).coerceIn(0.8f, 1.3f)
+        internal fun Density.scale(width: Float, height: Float) = (min(width, height) / 390.dp.toPx()).coerceIn(0.8f, 1.3f)
 
         /** How far from the hole the choices are, to the side and up. */
         private fun Density.reach(width: Float, height: Float): Pair<Float, Float> {
@@ -390,6 +394,88 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
             val all = arc(-90, above) + arc(90, count - above)
             val first = (above - 1).coerceAtLeast(0) / 2
             return List(count) { all[(it + first) % count] * (PI / 180).toFloat() }
+        }
+    }
+}
+
+/**
+ * What is seen while the phone goes off or starts again. The menu ends with the hole taking everything in, and here the
+ * theme's sky comes back out of that darkness, with the hole at rest in it. [more] is what else there is to say.
+ */
+class ShutdownSky(context: Context, private val message: String, private val reason: String?, more: View?) : FrameLayout(context) {
+    init {
+        addView(Sky(context, message, reason.takeIf { more == null }, isAlone = more == null))
+        more?.let(::addView)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ComposeInitializer.onAttachedToWindow(this)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        ComposeInitializer.onDetachedFromWindow(this)
+    }
+
+    private class Sky(context: Context, private val message: String, private val reason: String?, private val isAlone: Boolean) : AbstractComposeView(context) {
+        @Composable
+        override fun Content() {
+            val theme = CosmicLook.current()
+            val hour = remember { LocalTime.now().run { hour + minute / 60f } }
+            val moves = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
+            var spin by remember { mutableFloatStateOf(0f) }
+            val seen = remember { Animatable(if (moves) 0f else 1f) }
+            LaunchedEffect(Unit) {
+                if (!moves) return@LaunchedEffect
+                launch { seen.animateTo(1f, tween(900)) }
+                // The phone is busy closing apps, so thirty pictures a second have to do.
+                var last = withFrameNanos { it }
+                while (true) {
+                    withFrameNanos { now ->
+                        if (now - last < 32_000_000) return@withFrameNanos
+                        spin += ((now - last) / 1e9f).coerceAtMost(0.1f) * 0.9f
+                        last = now
+                    }
+                }
+            }
+            val hole = remember(theme.accent) {
+                Globe(Globe.Kind.HOLE, lerp(Color.White, theme.accent, 0.25f), theme.accent, Color.White, tilt = -0.16f, open = 0.2f)
+            }
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) {
+                Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, 12f, hour) }
+                Canvas(Modifier.fillMaxSize()) {
+                    drawAwayWorld(theme, 12f, hour, hero = PowerSky.ABOVE)
+                    drawRect(if (theme.world.light) Color(0x40DFEAF1) else Color(0x8004050A))
+                }
+                if (!isAlone) return@Box
+                Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+                    globe(hole, center, lerp(30f, 54f, seen.value).dp.toPx() * scale(size.width, size.height), spin = spin)
+                }
+                Column(
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                val below = 132.dp.toPx() * scale(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                                placed.place(0, min(constraints.maxHeight / 2 + below.roundToInt(), constraints.maxHeight - placed.height - 24.dp.roundToPx()))
+                            }
+                        }
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    reason?.let {
+                        Text(
+                            it, Modifier.padding(bottom = 6.dp), color = theme.ink.copy(alpha = 0.78f), textAlign = TextAlign.Center,
+                            style = TextStyle(fontFamily = PowerSky.BODY, fontSize = 16.sp),
+                        )
+                    }
+                    Text(
+                        message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = theme.ink, textAlign = TextAlign.Center,
+                        style = TextStyle(fontFamily = PowerSky.BODY, fontSize = 24.sp),
+                    )
+                }
+            }
         }
     }
 }
