@@ -232,7 +232,7 @@ private fun RowScope.Skip(action: MediaSecondaryActionViewModel, ink: Color) {
                 is IconModel.Resource -> painterResource(icon.resId)
                 is IconModel.Loaded -> rememberDrawablePainter(icon.drawable)
             }
-        Glyph(painter, action.icon.contentDescription?.load(), ink, 24)
+        Glyph(painter, action.icon.contentDescription?.load(), ink, 18)
     }
 }
 
