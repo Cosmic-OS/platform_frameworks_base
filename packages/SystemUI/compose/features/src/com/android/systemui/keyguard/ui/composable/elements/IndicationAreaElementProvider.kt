@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.systemui.cosmic.CosmicStage
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.binder.KeyguardIndicationAreaBinder
 import com.android.systemui.keyguard.ui.view.KeyguardIndicationArea
@@ -56,7 +58,8 @@ constructor(
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            IndicationArea()
+            // What it says about charging goes dark with the rest of the always-on display.
+            IndicationArea(if (CosmicStage.isOn) Modifier.graphicsLayer { alpha = CosmicStage.light } else Modifier)
         }
     }
 

@@ -28,12 +28,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,7 +75,8 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
     }
     val tick = viewModel.tick
     val light by animateFloatAsState(remember(tick, isAsleep, CosmicLook.lock) { if (isAsleep) viewModel.lightNow() else 1f }, tween(900), label = "light")
-    SideEffect { CosmicStage.light = light }
+    // It fades without this being composed again.
+    LaunchedEffect(Unit) { snapshotFlow { light }.collect { CosmicStage.light = it } }
     val state = remember(viewModel) {
         StageState(
             doze = { viewModel.doze },
