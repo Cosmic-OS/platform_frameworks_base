@@ -16,6 +16,7 @@
 
 package com.android.systemui.cosmic
 
+import android.app.UiModeManager
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
@@ -92,7 +93,10 @@ constructor(
         CosmicLook.tellBright()
     }
 
-    private fun readChoices() = CosmicLook.choose(PhoneChoices.of(settings.getStringForUser(PhoneChoices.SETTING, userTracker.userId)))
+    private fun readChoices() {
+        CosmicLook.choose(PhoneChoices.of(settings.getStringForUser(PhoneChoices.SETTING, userTracker.userId)))
+        followNight(userTracker.userId)
+    }
 
     private fun readWeather() {
         CosmicLook.weather = PhoneWeather.of(settings.getStringForUser(PhoneWeather.SETTING, userTracker.userId))
@@ -109,7 +113,26 @@ constructor(
         mainHandler.postDelayed(colour, 1500)
     }
 
-    private val colour = Runnable { colourSystem(userTracker.userId) }
+    private val colour = Runnable {
+        followNight(userTracker.userId)
+        colourSystem(userTracker.userId)
+    }
+
+    /**
+     * Makes the phone dark for a world in the dark of space, and light for a bright one, so that glass is as clear in every app
+     * as it is at home. It does so once for each world: whoever turns it round after that is left alone, and so is a phone that
+     * goes by the hour.
+     */
+    private fun followNight(user: Int) {
+        if (!CosmicLook.choices.nightOfTheme) return settings.run { if (getStringForUser(NIGHT_SET, user) != null) putStringForUser(NIGHT_SET, null, user) }
+        val world = CosmicLook.theme.world
+        if (world.id == settings.getStringForUser(NIGHT_SET, user)) return
+        val modes = userTracker.userContext.getSystemService(UiModeManager::class.java) ?: return
+        val now = modes.nightMode
+        if (now != UiModeManager.MODE_NIGHT_YES && now != UiModeManager.MODE_NIGHT_NO) return
+        if ((now == UiModeManager.MODE_NIGHT_YES) == world.light) modes.setNightModeActivated(!world.light)
+        settings.putStringForUser(NIGHT_SET, world.id, user)
+    }
 
     /**
      * Asks Android for a palette made of the theme's accent, the way its own wallpaper settings do. Only a new accent is
@@ -142,5 +165,8 @@ constructor(
 
         /** The last accent that became the colour of the system. */
         const val PASSED_ON = "cosmic_palette"
+
+        /** The last world that made the phone dark or light. */
+        const val NIGHT_SET = "cosmic_night"
     }
 }
