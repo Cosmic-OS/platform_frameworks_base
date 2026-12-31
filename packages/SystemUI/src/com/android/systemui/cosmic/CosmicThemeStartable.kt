@@ -23,6 +23,7 @@ import android.os.UserHandle
 import android.provider.Settings
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.GlassPane
+import app.cosmic.lock.LockLook
 import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
@@ -58,23 +59,35 @@ constructor(
         override fun onChange(selfChange: Boolean) = readChoices()
     }
 
+    private val lockObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = readLock()
+    }
+
     // The tracker doesn't hold on to it.
     private val userObserver = object : UserTracker.Callback {
         override fun onUserChanged(newUser: Int, userContext: Context) {
             read()
             readWeather()
             readChoices()
+            readLock()
         }
     }
 
     override fun start() {
         settings.registerContentObserverForUserSync(PhoneChoices.SETTING, choicesObserver, UserHandle.USER_ALL)
+        settings.registerContentObserverForUserSync(LockLook.SETTING, lockObserver, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneTheme.WORN, observer, UserHandle.USER_ALL)
         settings.registerContentObserverForUserSync(PhoneWeather.SETTING, weatherObserver, UserHandle.USER_ALL)
         userTracker.addCallback(userObserver, mainExecutor)
         read()
         readWeather()
         readChoices()
+        readLock()
+    }
+
+    private fun readLock() {
+        CosmicLook.lockUser = userTracker.userId
+        CosmicLook.lock = LockLook.of(settings.getStringForUser(LockLook.SETTING, userTracker.userId))
     }
 
     private fun readChoices() = CosmicLook.choose(PhoneChoices.of(settings.getStringForUser(PhoneChoices.SETTING, userTracker.userId)))
@@ -116,6 +129,7 @@ constructor(
     override fun dump(pw: PrintWriter, args: Array<out String>) {
         pw.println("theme: ${CosmicLook.theme}")
         pw.println("choices: ${CosmicLook.choices}")
+        pw.println("lock screen: ${CosmicLook.lock}")
         pw.println("sky ready: ${CosmicLook.backdrop.isReady}")
     }
 

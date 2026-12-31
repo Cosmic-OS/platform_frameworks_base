@@ -34,6 +34,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.systemui.common.ui.ConfigurationState
+import com.android.systemui.cosmic.CosmicLook
+import com.android.systemui.cosmic.CosmicStage
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardRootViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
@@ -78,6 +80,7 @@ constructor(
 
         @Composable
         override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
+            if (CosmicStage.isOn && !CosmicLook.lock.aod.notes) return
             AodNotificationIcons()
         }
     }

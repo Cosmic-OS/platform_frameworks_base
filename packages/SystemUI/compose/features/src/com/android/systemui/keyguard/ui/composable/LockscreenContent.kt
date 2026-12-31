@@ -41,6 +41,8 @@ import com.android.internal.jank.Cuj.CujType
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.common.ui.compose.RecompositionScope
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicStage
+import com.android.systemui.cosmic.CosmicStageViewModel
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.transition.KeyguardTransitionAnimationCallback
@@ -70,6 +72,7 @@ class LockscreenContent(
     private val lockscreenElements: LockscreenElements,
     private val clockInteractor: KeyguardClockInteractor,
     private val interactionJankMonitor: InteractionJankMonitor,
+    private val cosmicStageViewModelFactory: CosmicStageViewModel.Factory? = null,
 ) {
     @Composable
     fun ContentScope.Content(modifier: Modifier = Modifier) {
@@ -155,6 +158,14 @@ class LockscreenContent(
         DisposableEffect(view) {
             val handle = clockInteractor.clockEventController.bind(view)
             onDispose { handle.dispose() }
+        }
+
+        if (cosmicStageViewModelFactory != null) {
+            val cosmicStageViewModel =
+                rememberViewModel("LockscreenContent-cosmicStage") {
+                    cosmicStageViewModelFactory.create()
+                }
+            CosmicStage(cosmicStageViewModel, Modifier.element(CosmicStage.Stage))
         }
 
         LockscreenBehindScrim(

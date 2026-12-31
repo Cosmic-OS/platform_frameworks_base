@@ -26,12 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
+import app.cosmic.lock.LockLook
 import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
@@ -56,6 +58,14 @@ object CosmicLook {
         choices = next
         chosen.value = next
     }
+
+    /** How the lock screen and the always-on display look. */
+    var lock by mutableStateOf(LockLook())
+        internal set
+
+    /** Whose it is. */
+    var lockUser by mutableIntStateOf(0)
+        internal set
 
     /** The weather, if the launcher knows it. */
     var weather by mutableStateOf<PhoneWeather?>(null)
