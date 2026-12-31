@@ -46,8 +46,11 @@ import com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.ScreenReco
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import dagger.Lazy
 import javax.inject.Inject
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 
 /** Something to press in an open drop. Without a [label] it is a round button with its [icon], bigger if it [isMain]. */
 class LiveAction(
@@ -87,6 +90,7 @@ constructor(
     private val recorder: Lazy<ScreenRecordChipViewModel>,
     private val media: MediaInteractor,
     private val statusBar: IStatusBarService,
+    private val headsUp: Lazy<HeadsUpNotificationInteractor>,
 ) {
     /** Where the drop that was touched is, in pixels of the screen. */
     var from = RectF()
@@ -143,6 +147,11 @@ constructor(
     /** Closes the open drop if what it was about is over, or the status bar is covered. */
     fun onShown(ids: Set<Any>) {
         window?.let { if (!isGlimpse && it.id !in ids) it.close() }
+    }
+
+    /** Waits until a notification comes down, such as a call. It needs the place of the card, and its buttons matter more. */
+    suspend fun untilAlert() {
+        headsUp.get().hasPinnedRows.dropWhile { it }.first { it }
     }
 
     fun card(id: Any): LiveCard? =

@@ -23,7 +23,8 @@ import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.screenRecordChipViewModel
 import com.android.systemui.statusbar.notification.collection.notifcollection.commonNotifCollection
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 
 val Kosmos.liveDrops: LiveDrops by Kosmos.Fixture {
-    LiveDrops(testableContext, commonNotifCollection, activityStarter, { screenRecordChipViewModel }, mediaInteractor, statusBarService)
+    LiveDrops(testableContext, commonNotifCollection, activityStarter, { screenRecordChipViewModel }, mediaInteractor, statusBarService, { headsUpNotificationInteractor })
 }

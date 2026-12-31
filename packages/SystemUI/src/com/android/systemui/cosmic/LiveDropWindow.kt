@@ -174,6 +174,10 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
                 open.animateTo(1f, spring(0.78f, 320f))
             }
         }
+        LaunchedEffect(Unit) {
+            drops.untilAlert()
+            close()
+        }
         var touched by remember { mutableIntStateOf(0) }
         LaunchedEffect(touched) {
             val stays = CosmicLook.choices.island.stays * 1000
