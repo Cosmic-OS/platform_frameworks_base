@@ -46,6 +46,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.settingslib.Utils;
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.plugins.DarkIconDispatcher.DarkReceiver;
 import com.android.systemui.res.R;
@@ -509,8 +510,8 @@ public class KeyguardStatusBarView extends RelativeLayout {
     }
 
     private void updateIconsAndTextColors(TintedIconManager iconManager) {
-        @ColorInt int textColor = Utils.getColorAttrDefaultColor(mContext,
-                R.attr.wallpaperTextColor);
+        @ColorInt int textColor = CosmicLook.lockText(Utils.getColorAttrDefaultColor(mContext,
+                R.attr.wallpaperTextColor));
         float luminance = Color.luminance(textColor);
         @ColorInt int iconColor = Utils.getColorStateListDefaultColor(mContext,
                     luminance < 0.5

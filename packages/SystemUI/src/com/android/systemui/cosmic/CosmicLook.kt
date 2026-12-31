@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
 import app.cosmic.lock.LockLook
+import app.cosmic.lock.LockScenes
 import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
@@ -62,6 +63,26 @@ object CosmicLook {
     /** How the lock screen and the always-on display look. */
     var lock by mutableStateOf(LockLook())
         internal set
+
+    /** Whether what the system writes on the lock screen has to be dark, or [otherwise] if that isn't ours. */
+    @JvmStatic fun isLockBright(otherwise: Boolean): Boolean = if (lock.isOn) LockScenes.isBright(lock, theme.world.id) else otherwise
+
+    /** The colour of what the system writes there, if it is on a bright scene, or [otherwise]. */
+    @JvmStatic fun lockText(otherwise: Int): Int = if (isLockBright(false)) theme.world.ink.toArgb() else otherwise
+
+    /** How much the system darkens the lock screen. A bright scene would only turn grey, and has dark text on it anyway. */
+    @JvmStatic fun lockVeil(otherwise: Float): Float = if (isLockBright(false)) 0f else otherwise
+
+    /** Is told when that may have changed. */
+    @JvmStatic var onBright: Runnable? = null
+    private var wasBright: Boolean? = null
+
+    internal fun tellBright() {
+        val now = isLockBright(false)
+        if (now == wasBright) return
+        wasBright = now
+        onBright?.run()
+    }
 
     /** Whose it is. */
     var lockUser by mutableIntStateOf(0)

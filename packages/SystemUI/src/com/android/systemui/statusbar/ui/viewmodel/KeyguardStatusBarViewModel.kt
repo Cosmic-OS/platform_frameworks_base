@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.ui.viewmodel
 
 import android.view.View
 import androidx.compose.runtime.getValue
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
@@ -81,7 +82,11 @@ constructor(
                 !isDozing
         }
 
-    val isAreaDark: IsAreaDark by
+    /** A bright scene of the lock screen needs dark icons, whatever the wallpaper is. */
+    val isAreaDark: IsAreaDark
+        get() = if (CosmicLook.isLockBright(false)) BRIGHT else isShadeAreaDark
+
+    private val isShadeAreaDark: IsAreaDark by
         darkIconInteractor.isShadeAreaDark.hydratedStateOf(
             traceName = "areaDark",
             initialValue = IsAreaDark { true },
@@ -127,5 +132,9 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(): KeyguardStatusBarViewModel
+    }
+
+    private companion object {
+        val BRIGHT = IsAreaDark { false }
     }
 }

@@ -21,6 +21,7 @@ import android.content.Context
 import com.android.settingslib.Utils
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -65,7 +66,9 @@ constructor(
         return if (usingBackgroundProtection) {
             Utils.getColorAttrDefaultColor(context, android.R.attr.textColorPrimary)
         } else {
-            Utils.getColorAttrDefaultColor(context, R.attr.wallpaperTextColorAccent)
+            CosmicLook.lockText(
+                Utils.getColorAttrDefaultColor(context, R.attr.wallpaperTextColorAccent)
+            )
         }
     }
 

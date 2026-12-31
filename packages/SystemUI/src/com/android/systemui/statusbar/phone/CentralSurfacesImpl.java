@@ -111,6 +111,7 @@ import com.android.systemui.broadcast.BroadcastDispatcherCustomExecutor;
 import com.android.systemui.camera.CameraIntents;
 import com.android.systemui.charging.WiredChargingRippleController;
 import com.android.systemui.cosmic.ChargingSky;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.charging.WirelessChargingAnimation;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.colorextraction.SysuiColorExtractor;
@@ -764,6 +765,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
         mKeyguardIndicationController.init();
 
         mColorExtractor.addOnColorsChangedListener(mOnColorsChangedListener);
+        CosmicLook.setOnBright(this::updateTheme);
 
         mDisplay = mContext.getDisplay();
         mDisplayId = mDisplay.getDisplayId();
@@ -1977,7 +1979,8 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
 
         // Lock wallpaper defines the color of the majority of the views, hence we'll use it
         // to set our default theme.
-        final boolean lockDarkText = mColorExtractor.getNeutralColors().supportsDarkText();
+        final boolean lockDarkText = CosmicLook.isLockBright(
+                mColorExtractor.getNeutralColors().supportsDarkText());
         final int themeResId = lockDarkText ? R.style.Theme_SystemUI_LightWallpaper
                 : R.style.Theme_SystemUI;
         if (mContext.getThemeResId() != themeResId) {

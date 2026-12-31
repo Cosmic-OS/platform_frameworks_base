@@ -89,6 +89,7 @@ constructor(
     private fun readLock() {
         CosmicLook.lockUser = userTracker.userId
         CosmicLook.lock = LockLook.of(settings.getStringForUser(LockLook.SETTING, userTracker.userId))
+        CosmicLook.tellBright()
     }
 
     private fun readChoices() = CosmicLook.choose(PhoneChoices.of(settings.getStringForUser(PhoneChoices.SETTING, userTracker.userId)))
@@ -101,6 +102,7 @@ constructor(
         val worn = settings.getStringForUser(PhoneTheme.WORN, userTracker.userId)
         CosmicLook.theme = PhoneTheme.of(worn)
         GlassPane.solid = CosmicLook.theme.solid
+        CosmicLook.tellBright()
         fetchAwaySky(CosmicLook.theme)
         // Every app that is open is made anew for new colours. That can wait until the journey to a theme is over.
         mainHandler.removeCallbacks(colour)

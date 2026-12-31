@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenBehindScrimViewModel
 import com.android.systemui.res.R
 
@@ -38,7 +39,7 @@ fun LockscreenBehindScrim(
         return
     }
 
-    val animatedAlpha: Float by animateFloatAsState(viewModel.alpha)
+    val animatedAlpha: Float by animateFloatAsState(CosmicLook.lockVeil(viewModel.alpha))
     Box(
         modifier
             .fillMaxSize()

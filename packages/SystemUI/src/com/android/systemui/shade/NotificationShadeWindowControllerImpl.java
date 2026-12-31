@@ -56,6 +56,7 @@ import com.android.systemui.biometrics.AuthController;
 import com.android.systemui.colorextraction.SysuiColorExtractor;
 import com.android.systemui.communal.domain.interactor.CommunalInteractor;
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -1092,7 +1093,8 @@ public class NotificationShadeWindowControllerImpl
             return;
         }
 
-        final boolean useDarkText = mColorExtractor.getNeutralColors().supportsDarkText();
+        final boolean useDarkText = CosmicLook.isLockBright(
+                mColorExtractor.getNeutralColors().supportsDarkText());
         // Make sure we have the correct navbar/statusbar colors.
         setKeyguardDark(useDarkText);
     }

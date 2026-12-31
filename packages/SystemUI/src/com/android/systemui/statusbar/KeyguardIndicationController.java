@@ -479,8 +479,8 @@ public class KeyguardIndicationController {
 
     @NonNull
     private ColorStateList wallpaperTextColor() {
-        return ColorStateList.valueOf(
-                Utils.getColorAttrDefaultColor(mContext, R.attr.wallpaperTextColor));
+        return ColorStateList.valueOf(CosmicLook.lockText(
+                Utils.getColorAttrDefaultColor(mContext, R.attr.wallpaperTextColor)));
     }
 
     /**
