@@ -102,7 +102,7 @@ fun CosmicClockRoom(modifier: Modifier = Modifier) {
     Spacer(
         modifier.fillMaxWidth().layout { measurable, constraints ->
             val awake = window.width.coerceAtMost((window.height * 0.52f).toInt()) * ASIDE_ROOM
-            val asleep = window.height * 0.62f
+            val asleep = window.height * 0.76f
             // What is above it, which is the status bar, is part of that room.
             val high = (awake + (asleep - awake) * CosmicStage.doze - STATUS_BAR * density).roundToInt().coerceIn(0, constraints.maxHeight)
             val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = high))
