@@ -27,11 +27,14 @@ import app.cosmic.lock.AodNews
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
-import com.android.systemui.keyguard.shared.model.ClockSize
+import com.android.systemui.keyguard.shared.model.ClockSizeSetting
 import com.android.systemui.keyguard.ui.viewmodel.BurnInMovementState
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.Calendar
@@ -51,14 +54,25 @@ constructor(
     clockInteractor: KeyguardClockInteractor,
     burnInFactory: BurnInMovementState.Factory,
     private val media: MediaInteractor,
+    notifications: ActiveNotificationsInteractor,
+    carousel: MediaCarouselInteractor,
+    shadeMode: ShadeModeInteractor,
 ) : HydratedActivatable() {
     private val burnIn = burnInFactory.create()
 
     /** From 0, awake, to 1, always-on display. */
     val doze: Float by keyguardInteractor.dozeAmount.hydratedStateOf(0f)
 
-    /** Whether notifications or music need the room below the clock. */
-    val isAside: Boolean by clockInteractor.clockSize.map { it == ClockSize.SMALL }.hydratedStateOf(clockInteractor.clockSize.value == ClockSize.SMALL)
+    private val hasNotifications: Boolean by notifications.areAnyNotificationsPresent.hydratedStateOf(false)
+    private val hasMusic: Boolean by carousel.hasActiveMedia.hydratedStateOf(false)
+    private val isWide: Boolean by shadeMode.isFullWidthShadeFlow.map { !it }.hydratedStateOf(false)
+
+    /**
+     * Whether notifications or music need the room below the clock, or somebody always wants it small. The size of the
+     * system's own clock says the same, but it is only known once that clock is there, and we do without it.
+     */
+    val isAside: Boolean get() = isSmall || hasMusic || hasNotifications && !isWide
+    private val isSmall: Boolean by clockInteractor.selectedClockSize.map { it == ClockSizeSetting.SMALL }.hydratedStateOf(false)
 
     /** Another number for every minute that passes while the phone sleeps, when nobody else tells the time. */
     val tick: Long by keyguardInteractor.dozeTimeTick.hydratedStateOf(0L)
