@@ -18,12 +18,17 @@ package com.android.systemui.keyguard.util
 
 import android.content.Context
 import android.content.Intent
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.res.R
 
 /** Provides function(s) to get intent for launching the Wallpaper Picker app. */
 object WallpaperPickerIntentUtils {
 
     fun getIntent(context: Context, launchSource: String): Intent {
+        // Our lock screen has an editor of its own.
+        if (launchSource == LAUNCH_SOURCE_KEYGUARD && CosmicLook.lock.isOn) {
+            return Intent(LOCK_EDITOR).setPackage(GALAXY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         return Intent(Intent.ACTION_SET_WALLPAPER).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
             context
@@ -34,6 +39,8 @@ object WallpaperPickerIntentUtils {
         }
     }
 
+    private const val LOCK_EDITOR = "com.cosmic.galaxy.LOCK_SCREEN"
+    private const val GALAXY = "com.cosmic.galaxy"
     private const val WALLPAPER_LAUNCH_SOURCE = "com.android.wallpaper.LAUNCH_SOURCE"
     const val LAUNCH_SOURCE_KEYGUARD = "app_launched_keyguard"
 }
