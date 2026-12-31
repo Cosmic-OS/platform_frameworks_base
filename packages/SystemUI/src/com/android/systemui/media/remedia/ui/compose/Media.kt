@@ -126,6 +126,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -1189,8 +1190,18 @@ private fun ContentScope.GlassRows(viewModel: MediaCardViewModel, colorScheme: A
     ) {
         Box(Modifier.size(64.dp)) {
             AlbumPlanet(viewModel.background, turning = isPlaying, Modifier.fillMaxSize())
-            Box(Modifier.align(Alignment.BottomEnd).size(22.dp)) {
-                AppIcon(viewModel = viewModel, tintColor = LocalInk.current)
+            // A sign in one colour could not be seen on the dark side of the planet.
+            val ink = LocalInk.current
+            val isSign = viewModel.appIconModel.type == AppIconType.COLORIZED
+            Box(
+                Modifier.align(Alignment.BottomEnd)
+                    .size(22.dp)
+                    .thenIf(isSign) { Modifier.background(ink, CircleShape).padding(4.dp) }
+            ) {
+                AppIcon(
+                    viewModel = viewModel,
+                    tintColor = if (ink.luminance() > 0.5f) Color(0xFF15171E) else Color.White,
+                )
             }
         }
         Metadata(
