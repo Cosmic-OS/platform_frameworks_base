@@ -208,7 +208,8 @@ public class NotificationIconContainer extends ViewGroup {
             // so we only measure up to maxVisibleIcons items
             int maxIconsToMeasure = mEnableOverflowDot ? maxVisibleIcons : maxVisibleIcons - 1;
             if (i <= maxIconsToMeasure) {
-                totalWidth += child.getMeasuredWidth();
+                // Icons may be drawn larger than they are, and then take more room.
+                totalWidth += (int) Math.ceil(child.getMeasuredWidth() * getDrawingScale(child));
             }
         }
         final int measuredWidth = resolveSize(totalWidth, widthMeasureSpec);
@@ -475,8 +476,13 @@ public class NotificationIconContainer extends ViewGroup {
 
             final boolean forceOverflow =
                     shouldForceOverflow(i, iconState.iconAppearAmount, maxVisibleIcons);
+            // An icon that isn't here yet, as its notification can still be seen, takes no room from
+            // the ones after it.
+            final boolean isLastChild = i == childCount - 1;
+            final float absent =
+                    isLastChild ? 0f : (1f - iconState.iconAppearAmount) * mIconSize;
             final boolean isOverflowing = forceOverflow || isOverflowing(
-                    /* isLastChild= */ i == childCount - 1, translationX, layoutRight, mIconSize);
+                    isLastChild, translationX - absent, layoutRight, mIconSize);
 
             // First icon to overflow.
             if (mFirstOverflowIndex == -1 && isOverflowing) {
