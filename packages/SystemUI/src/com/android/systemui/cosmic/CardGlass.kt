@@ -30,6 +30,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewTreeObserver
+import app.cosmic.glass.Backdrop
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.GlassPane
 
@@ -43,9 +44,14 @@ class CardGlass(private val view: View) {
     private val now = Matrix()
     private val shape = Path()
     private var shown = false
+    private var behind: Backdrop? = null
 
     private val beforeFrame = ViewTreeObserver.OnPreDrawListener {
-        if (shown && view.isShown) {
+        if (behind !== CosmicLook.behind) {
+            // The drawer came over the lock screen, or left it.
+            behind = CosmicLook.behind
+            view.invalidate()
+        } else if (shown && view.isShown) {
             now.reset()
             view.transformMatrixToGlobal(now)
             if (now != at) view.invalidate()
@@ -63,9 +69,9 @@ class CardGlass(private val view: View) {
     /** Draws the card's glass. False when there is no sky behind it, and it has to look as it does anywhere else. */
     fun draw(canvas: Canvas, bounds: Rect, corners: FloatArray, alpha: Int, apart: Boolean): Boolean {
         val radii = if (apart) FloatArray(8) { ROUND * view.resources.displayMetrics.density } else corners
-        val sky = CosmicLook.backdrop
-        shown = sky.isReady && canvas.isHardwareAccelerated && !bounds.isEmpty
-        if (!shown) return false
+        val sky = CosmicLook.behind
+        shown = sky != null && canvas.isHardwareAccelerated && !bounds.isEmpty
+        if (sky == null || !shown) return false
         sky.watch(view)
         at.reset()
         view.transformMatrixToGlobal(at)

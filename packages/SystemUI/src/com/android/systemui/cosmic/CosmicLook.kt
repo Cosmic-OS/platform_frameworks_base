@@ -74,6 +74,15 @@ object CosmicLook {
     /** The sky behind the open drawer, which glass in front of it bends. */
     val backdrop = Backdrop()
 
+    /** The scene of the lock screen, for glass that stands on it. */
+    val stage = Backdrop()
+
+    /** What of ours is behind a notification now: an open drawer hides the lock screen. Null over anything else. */
+    @JvmStatic val behind: Backdrop? get() = backdrop.takeIf { it.isReady } ?: stage.takeIf { it.isReady }
+
+    /** Whether notifications stand on the lock screen itself. */
+    @JvmStatic val isOnStage: Boolean get() = !backdrop.isReady && stage.isReady
+
     /** Cards on their way into the planet. */
     internal val falls = mutableStateListOf<Fall>()
 

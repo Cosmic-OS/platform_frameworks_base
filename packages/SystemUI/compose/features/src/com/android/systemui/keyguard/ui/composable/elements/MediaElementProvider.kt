@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.systemui.cosmic.CosmicColors
+import com.android.systemui.cosmic.CosmicLook
+import com.android.systemui.cosmic.CosmicStage
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardMediaViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -84,14 +87,17 @@ constructor(
                     },
                 exit = fadeOut(),
             ) {
-                contentScope.Media(
-                    viewModelFactory = viewModel.mediaViewModelFactory,
-                    presentationStyle = MediaPresentationStyle.Default,
-                    behavior = viewModel.mediaUiBehavior,
-                    onDismissed = viewModel::onSwipeToDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    location = Media.Location.LOCKSCREEN,
-                )
+                val media = @Composable {
+                    contentScope.Media(
+                        viewModelFactory = viewModel.mediaViewModelFactory,
+                        presentationStyle = MediaPresentationStyle.Default,
+                        behavior = viewModel.mediaUiBehavior,
+                        onDismissed = viewModel::onSwipeToDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        location = Media.Location.LOCKSCREEN,
+                    )
+                }
+                if (CosmicStage.isOn) CosmicColors(sky = CosmicLook.stage, content = media) else media()
             }
         }
     }

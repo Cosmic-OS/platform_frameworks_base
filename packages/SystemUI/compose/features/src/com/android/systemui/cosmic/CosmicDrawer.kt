@@ -116,6 +116,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cosmic.glass.Backdrop
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.LocalBackdrop
 import app.cosmic.glass.glass
@@ -154,6 +155,7 @@ fun CosmicColors(
     onSky: Boolean = false,
     /** Whether there is a sky of ours behind it for glass to bend. A panel that floats over an app has none. */
     glass: Boolean = true,
+    sky: Backdrop = CosmicLook.backdrop,
     content: @Composable () -> Unit,
 ) {
     val theme = CosmicLook.current()
@@ -173,7 +175,7 @@ fun CosmicColors(
     val android = LocalAndroidColorScheme.current
     val surfaces = remember(android, ink) { android.copy(surfaceEffect1 = ink.copy(alpha = 0.1f), surfaceEffect2 = ink.copy(alpha = 0.16f)) }
     MaterialTheme(colorScheme = colors) {
-        CompositionLocalProvider(LocalAndroidColorScheme provides surfaces, LocalBackdrop provides CosmicLook.backdrop.takeIf { glass }, content = content)
+        CompositionLocalProvider(LocalAndroidColorScheme provides surfaces, LocalBackdrop provides sky.takeIf { glass }, content = content)
     }
 }
 

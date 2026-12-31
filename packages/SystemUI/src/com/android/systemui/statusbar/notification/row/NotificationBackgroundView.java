@@ -223,7 +223,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
      */
     private void drawBackground(Canvas canvas, Rect bounds) {
         // An ordinary card has the normal colour, or none at all when tinting it is left out.
-        boolean plain = (mTintColor == mNormalColor || mTintColor == 0) && !mExpandAnimationRunning;
+        boolean plain = (mTintColor == mNormalColor || mTintColor == 0
+                || (mTintColor == mOpaqueColor && CosmicLook.isOnStage())) && !mExpandAnimationRunning;
         // The icons of what has no room stand on glass of their own.
         if (getParent() instanceof NotificationShelf) {
             if (!mCardGlass.draw(canvas, bounds, mCornerRadii, mDrawableAlpha, true /* apart */)) {
@@ -231,7 +232,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
             return;
         }
-        if ((plain || mTintColor == mOpaqueColor) && !CosmicLook.INSTANCE.getBackdrop().isReady()
+        if ((plain || mTintColor == mOpaqueColor) && CosmicLook.getBehind() == null
                 && getParent() instanceof ExpandableNotificationRow row
                 && (row.isPinned() || !row.isChildInGroup())) {
             mCardGlass.drawPopUp(canvas, bounds, mDrawableAlpha);

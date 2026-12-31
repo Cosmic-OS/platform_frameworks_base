@@ -30,18 +30,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import app.cosmic.glass.keepFor
 import app.cosmic.lock.ASIDE_ROOM
 import app.cosmic.lock.LockStage
 import app.cosmic.lock.StageState
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
+import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.systemui.scene.shared.model.Scenes
 import kotlin.math.roundToInt
 
@@ -75,7 +79,13 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
             shift = { viewModel.shift * viewModel.doze },
         )
     }
-    Box(modifier.fillMaxSize()) {
+    var seen by remember { mutableIntStateOf(0) }
+    DisposableEffectWithLifecycle(Unit) {
+        seen++
+        onDispose { CosmicLook.stage.forget() }
+    }
+    // Notifications and music are glass in front of it.
+    Box(modifier.fillMaxSize().keepFor(CosmicLook.stage, LocalView.current) { seen; aside; viewModel.doze; light; tick; CosmicLook.lock }) {
         // The wallpaper of the home screen is behind. It is uncovered on the way there, and nothing of it shows before.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - (state.leave() * 1.6f).coerceAtMost(1f) }.background(Color.Black))
         LockStage(
