@@ -107,6 +107,8 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicStage
+import com.android.systemui.cosmic.askingKey
 import com.android.systemui.kairos.internal.util.fastForEach
 import com.android.systemui.res.R
 import kotlin.math.roundToInt
@@ -325,7 +327,9 @@ fun DigitButton(
         buttonText = digit.toString(),
         isEnabled = isInputEnabled,
         backgroundColor = backgroundColor,
-        foregroundColor = colorResource(PinBouncerConstants.Color.digit),
+        foregroundColor =
+            if (CosmicStage.isOn) MaterialTheme.colorScheme.onSurface
+            else colorResource(PinBouncerConstants.Color.digit),
         isAnimationEnabled = isAnimationEnabled,
         onPointerDown = onPointerDown,
         modifier =
@@ -439,13 +443,17 @@ private fun PinPadButton(
             animationSpec = tween(animDurationMillis, easing = animEasing),
         )
     val colorAnimationSpec: AnimationSpec<Color> = tween(animDurationMillis, easing = animEasing)
+    // Keys of glass have no colour of their own until they are pressed.
+    val isGlass = CosmicStage.isOn
+    val restingColor = if (isGlass) MaterialTheme.colorScheme.primary.copy(alpha = 0f) else backgroundColor
     val containerColor: Color by
         animateColorAsState(
             when {
                 isAnimationEnabled && isPressed ->
-                    colorResource(PinBouncerConstants.Color.bgPressed)
-                !isEnabled -> backgroundColor.copy(alpha = 0.18f)
-                else -> backgroundColor
+                    if (isGlass) MaterialTheme.colorScheme.primary
+                    else colorResource(PinBouncerConstants.Color.bgPressed)
+                !isEnabled && !isGlass -> backgroundColor.copy(alpha = 0.18f)
+                else -> restingColor
             },
             label = "Pin button container color",
             animationSpec = colorAnimationSpec,
@@ -454,7 +462,8 @@ private fun PinPadButton(
         animateColorAsState(
             when {
                 isAnimationEnabled && isPressed ->
-                    colorResource(PinBouncerConstants.Color.digitPressed)
+                    if (isGlass) MaterialTheme.colorScheme.onPrimary
+                    else colorResource(PinBouncerConstants.Color.digitPressed)
                 !isEnabled -> foregroundColor.copy(alpha = 0.38f)
                 else -> foregroundColor
             },
@@ -475,6 +484,9 @@ private fun PinPadButton(
                 }
                 .sizeIn(maxWidth = pinButtonMaxSize, maxHeight = pinButtonMaxSize)
                 .aspectRatio(1f)
+                .thenIf(isGlass && backgroundColor != Color.Transparent && !isPressed) {
+                    Modifier.askingKey(pinButtonMaxSize / 2)
+                }
                 .drawBehind {
                     drawRoundRect(
                         color = containerColor,

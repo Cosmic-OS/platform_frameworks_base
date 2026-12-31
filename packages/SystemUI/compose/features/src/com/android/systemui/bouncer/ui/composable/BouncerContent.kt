@@ -122,6 +122,8 @@ import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicStage
+import com.android.systemui.cosmic.askingKey
 import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
@@ -895,7 +897,10 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
                     }
                     .heightIn(min = 48.dp)
                     .clip(ButtonDefaults.shape)
-                    .background(color = MaterialTheme.colorScheme.secondaryContainer)
+                    .then(
+                        if (CosmicStage.isOn) Modifier.askingKey(24.dp)
+                        else Modifier.background(color = MaterialTheme.colorScheme.secondaryContainer)
+                    )
                     .semantics { role = Role.Button }
                     .combinedClickable(
                         onClick = { viewModel.onActionButtonClicked(actionButtonModel) },

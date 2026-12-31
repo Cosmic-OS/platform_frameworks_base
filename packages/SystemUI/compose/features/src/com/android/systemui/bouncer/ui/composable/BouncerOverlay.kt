@@ -59,6 +59,9 @@ import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
 import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.cosmic.CosmicAsking
+import com.android.systemui.cosmic.CosmicStage
+import com.android.systemui.cosmic.askingShade
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.scene.shared.model.Overlays
@@ -122,12 +125,14 @@ constructor(
             }
         }
 
-        BouncerOverlay(
-            viewModel = rememberViewModel("BouncerOverlay") { contentViewModelFactory.create() },
-            dialogFactory = dialogFactory,
-            faceAuthRetryButtonViewModelFactory = faceAuthRetryButtonViewModelFactory,
-            modifier = modifier.element(Bouncer.Elements.Root),
-        )
+        CosmicAsking {
+            BouncerOverlay(
+                viewModel = rememberViewModel("BouncerOverlay") { contentViewModelFactory.create() },
+                dialogFactory = dialogFactory,
+                faceAuthRetryButtonViewModelFactory = faceAuthRetryButtonViewModelFactory,
+                modifier = modifier.element(Bouncer.Elements.Root),
+            )
+        }
     }
 }
 
@@ -193,9 +198,9 @@ private fun ContentScope.BouncerOverlay(
             // animate it differently.
             Background(
                 Modifier.testTag(Bouncer.Elements.Background.testTag),
-                color = backgroundColor,
+                color = if (CosmicStage.isOn && !isContainerized) askingShade() else backgroundColor,
                 isContainerized = isContainerized,
-                addShadow = viewModel.addShadow,
+                addShadow = viewModel.addShadow && !CosmicStage.isOn,
             )
 
             // Separate the bouncer content into a reusable composable that doesn't have any

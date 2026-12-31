@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,6 +42,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import app.cosmic.glass.GlassKind
+import app.cosmic.glass.LocalBackdrop
+import app.cosmic.glass.glass
 import app.cosmic.glass.keepFor
 import app.cosmic.lock.ASIDE_ROOM
 import app.cosmic.lock.LockStage
@@ -47,6 +53,8 @@ import app.cosmic.lock.StageState
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
+import com.android.compose.theme.LocalAndroidColorScheme
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import kotlin.math.roundToInt
 
@@ -78,10 +86,13 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
     // It fades without this being composed again.
     LaunchedEffect(Unit) { snapshotFlow { light }.collect { CosmicStage.light = it } }
     val state = remember(viewModel) {
+        // Once the PIN was right the keys are gone, and the clock must not come back for the way home.
+        var away = 0f
         StageState(
             doze = { viewModel.doze },
             aside = { aside },
             leave = { leaving() },
+            away = { if (leaving() == 0f) away = asking(); away },
             shift = { viewModel.shift * viewModel.doze },
         )
     }
@@ -91,7 +102,7 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
         onDispose { CosmicLook.stage.forget() }
     }
     // Notifications and music are glass in front of it.
-    Box(modifier.fillMaxSize().keepFor(CosmicLook.stage, LocalView.current) { seen; aside; viewModel.doze; light; tick; CosmicLook.lock }) {
+    Box(modifier.fillMaxSize().keepFor(CosmicLook.stage, LocalView.current) { seen; aside; asking(); viewModel.doze; light; tick; CosmicLook.lock }) {
         // The wallpaper of the home screen is behind. It is uncovered on the way there, and nothing of it shows before.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - (state.leave() * 1.6f).coerceAtMost(1f) }.background(Color.Black))
         LockStage(
@@ -110,6 +121,55 @@ private fun ContentScope.leaving(): Float {
         else -> 0f
     }
 }
+
+/** How far the page for a PIN, pattern or password has come. */
+private fun ContentScope.asking(): Float {
+    val now = layoutState.currentTransition
+    return when {
+        now != null && now.isTransitioning(to = Overlays.Bouncer) -> now.progress.coerceIn(0f, 1f)
+        now != null && now.isTransitioning(from = Overlays.Bouncer) -> 1 - now.progress.coerceIn(0f, 1f)
+        Overlays.Bouncer in layoutState.currentOverlays -> 1f
+        else -> 0f
+    }
+}
+
+/** The colours of the page for a PIN, pattern or password. It is dark by day too, as the scenes behind it are. */
+@Composable
+fun CosmicAsking(content: @Composable () -> Unit) {
+    if (!CosmicStage.isOn) return content()
+    val theme = CosmicLook.theme.at(true)
+    val ink = CosmicLook.cardInk(true)
+    val scheme = MaterialTheme.colorScheme
+    val android = LocalAndroidColorScheme.current
+    val colors = remember(theme, scheme) {
+        scheme.copy(
+            primary = theme.accent,
+            onPrimary = theme.onAccent,
+            primaryContainer = theme.accent,
+            onPrimaryContainer = theme.onAccent,
+            secondary = theme.accent,
+            onSecondary = theme.onAccent,
+            secondaryContainer = ink.copy(alpha = 0.16f),
+            onSecondaryContainer = ink,
+            surfaceContainer = ink.copy(alpha = 0.14f),
+            surfaceContainerHighest = ink.copy(alpha = 0.18f),
+            onSurface = ink,
+            onSurfaceVariant = ink.copy(alpha = 0.74f),
+        )
+    }
+    val surfaces = remember(android) { android.copy(surfaceEffect1 = ink.copy(alpha = 0.14f), surfaceEffect2 = ink.copy(alpha = 0.18f)) }
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalAndroidColorScheme provides surfaces, LocalBackdrop provides CosmicLook.stage.takeIf { it.isReady }, content = content)
+    }
+}
+
+/** What is behind that page: the scene of the lock screen, darker. Over anything else it is the theme's dark. */
+fun ContentScope.askingShade(): Color =
+    if (layoutState.currentScene == Scenes.Lockscreen) Color.Black.copy(alpha = 0.52f) else CosmicLook.cardTint(true).copy(alpha = 0.96f)
+
+/** A key of that page. */
+fun Modifier.askingKey(corner: Dp): Modifier =
+    glass(corner, CosmicLook.cardTint(true).copy(alpha = 0.42f), GlassKind.CARD, CosmicLook.theme.glass, plain = CosmicLook.cardInk(true).copy(alpha = 0.14f))
 
 /** The room our clock takes above notifications: little while the phone is awake, and more on the always-on display. */
 @Composable
