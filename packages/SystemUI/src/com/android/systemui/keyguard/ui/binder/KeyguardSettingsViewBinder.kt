@@ -17,11 +17,14 @@
 
 package com.android.systemui.keyguard.ui.binder
 
+import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.util.TypedValue
 import android.view.View
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -30,6 +33,8 @@ import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.common.ui.binder.IconViewBinder
 import com.android.systemui.common.ui.binder.TextViewBinder
+import com.android.systemui.cosmic.ButtonGlass
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardRootViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSettingsMenuViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardTouchHandlingViewModel
@@ -70,6 +75,7 @@ object KeyguardSettingsViewBinder {
                                 ::Pair,
                             )
                             .collect { (isVisible, addA11yClickListener) ->
+                                if (isVisible) view.wearGlass()
                                 view.animateVisibility(visible = isVisible)
                                 if (isVisible) {
                                     if (!Flags.msdlFeedback()) {
@@ -156,6 +162,14 @@ object KeyguardSettingsViewBinder {
             /* animationController= */ ActivityTransitionAnimator.Controller.fromView(view),
             /* customMessage= */ view.context.getString(R.string.keyguard_unlock_to_customize_ls),
         )
+    }
+
+    /** The day may have become night since it was shown last. */
+    private fun View.wearGlass() {
+        val ink = CosmicLook.cardInk(CosmicLook.isNight(context)).toArgb()
+        ButtonGlass.on(this, ink and 0xFFFFFF or (0x22 shl 24))
+        requireViewById<TextView>(R.id.text).setTextColor(ink)
+        requireViewById<ImageView>(R.id.icon).imageTintList = ColorStateList.valueOf(ink)
     }
 
     private fun View.animateVisibility(visible: Boolean) {
