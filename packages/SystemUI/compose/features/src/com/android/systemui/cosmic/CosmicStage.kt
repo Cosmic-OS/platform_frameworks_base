@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +59,9 @@ object CosmicStage {
 
     /** How far the phone is asleep, for what stands below the clock. */
     internal var doze by mutableFloatStateOf(0f)
+
+    /** How much of the always-on display is to be seen, for what the system puts on it. */
+    internal var light by mutableFloatStateOf(1f)
 }
 
 @Composable
@@ -71,6 +75,7 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
     }
     val tick = viewModel.tick
     val light by animateFloatAsState(remember(tick, isAsleep, CosmicLook.lock) { if (isAsleep) viewModel.lightNow() else 1f }, tween(900), label = "light")
+    SideEffect { CosmicStage.light = light }
     val state = remember(viewModel) {
         StageState(
             doze = { viewModel.doze },

@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,7 +86,7 @@ constructor(
         override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
             if (CosmicStage.isOn) {
                 if (!CosmicLook.lock.aod.notes) return
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().graphicsLayer { alpha = CosmicStage.light }, contentAlignment = Alignment.Center) {
                     AodNotificationIcons()
                 }
                 return
