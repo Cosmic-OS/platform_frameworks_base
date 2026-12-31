@@ -21,8 +21,10 @@ import android.content.Context
 import android.location.flags.Flags.locationIndicatorsAnimation
 import android.provider.DeviceConfig
 import android.provider.DeviceConfig.NAMESPACE_PRIVACY
+import app.cosmic.world.PhoneChoices.News
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Flags
+import com.android.systemui.cosmic.LiveIsland
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
@@ -149,8 +151,8 @@ constructor(
             }
 
             private fun notifyListeners(@IntRange(from = 0, to = 100) batteryLevel: Int) {
-                // We only care about the plugged in status
-                if (plugged) notifyPluggedIn(batteryLevel)
+                // We only care about the plugged in status. The island tells that by itself.
+                if (plugged && !LiveIsland.tells(News.CHARGING)) notifyPluggedIn(batteryLevel)
             }
         }
 

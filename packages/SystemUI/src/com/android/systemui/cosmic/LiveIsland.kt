@@ -311,7 +311,7 @@ constructor(
     private fun percent(level: Int) = NumberFormat.getPercentInstance().format(level / 100.0)
 
     private fun tell(news: News, next: Moment) {
-        if (!CosmicLook.choices.drops || !CosmicLook.choices.island.tells(news)) return
+        if (!tells(news)) return
         // It may be the same as last time, and is new all the same.
         known.remove(next.key)
         momentNow.value = next
@@ -326,17 +326,20 @@ constructor(
         pw.println("moment: ${momentNow.value?.key}")
     }
 
-    private companion object {
+    companion object {
+        /** Whether the island is on, and tells such news. Nobody else has to say it then. */
+        fun tells(news: News) = CosmicLook.choices.drops && CosmicLook.choices.island.tells(news)
+
         /** As many as there is any use in swiping through. */
-        const val MOST = 3
+        private const val MOST = 3
 
         /** "00:26" or "1:00:26". */
-        val COUNT = Regex("""(?<![\d:])(\d{1,2}:)?\d{1,2}:[0-5]\d(?![\d:]|\s?[ap]\.?m\b)""", RegexOption.IGNORE_CASE)
+        private val COUNT = Regex("""(?<![\d:])(\d{1,2}:)?\d{1,2}:[0-5]\d(?![\d:]|\s?[ap]\.?m\b)""", RegexOption.IGNORE_CASE)
 
         /** "7:40 pm" or "12 min". */
-        val COMES = Regex("""\b(\d{1,2}:\d{2}\s?[ap]\.?m\b|\d{1,3}\s?min(s|utes?)?\b)""", RegexOption.IGNORE_CASE)
+        private val COMES = Regex("""\b(\d{1,2}:\d{2}\s?[ap]\.?m\b|\d{1,3}\s?min(s|utes?)?\b)""", RegexOption.IGNORE_CASE)
 
         /** "19:40", "7:40 pm", "12 min", "350 m" or "1.2 km". */
-        val ARRIVAL = Regex("""\b(\d{1,2}:\d{2}(\s?[ap]\.?m\b)?|\d{1,3}\s?min(s|utes?)?\b|\d{1,4}([.,]\d+)?\s?(m|km|ft|mi)\b)""", RegexOption.IGNORE_CASE)
+        private val ARRIVAL = Regex("""\b(\d{1,2}:\d{2}(\s?[ap]\.?m\b)?|\d{1,3}\s?min(s|utes?)?\b|\d{1,4}([.,]\d+)?\s?(m|km|ft|mi)\b)""", RegexOption.IGNORE_CASE)
     }
 }
