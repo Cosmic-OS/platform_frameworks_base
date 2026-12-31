@@ -43,6 +43,7 @@ import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.cosmic.CardGlass;
 import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.res.R;
+import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
@@ -223,6 +224,13 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private void drawBackground(Canvas canvas, Rect bounds) {
         // An ordinary card has the normal colour, or none at all when tinting it is left out.
         boolean plain = (mTintColor == mNormalColor || mTintColor == 0) && !mExpandAnimationRunning;
+        // The icons of what has no room stand on glass of their own.
+        if (getParent() instanceof NotificationShelf) {
+            if (!mCardGlass.draw(canvas, bounds, mCornerRadii, mDrawableAlpha, true /* apart */)) {
+                mCardGlass.drawPopUp(canvas, bounds, mDrawableAlpha);
+            }
+            return;
+        }
         if ((plain || mTintColor == mOpaqueColor) && !CosmicLook.INSTANCE.getBackdrop().isReady()
                 && getParent() instanceof ExpandableNotificationRow row
                 && (row.isPinned() || !row.isChildInGroup())) {
