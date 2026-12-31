@@ -27,6 +27,7 @@ import app.cosmic.lock.LockLook
 import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
+import app.cosmic.world.fetchAwaySky
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
@@ -100,6 +101,7 @@ constructor(
         val worn = settings.getStringForUser(PhoneTheme.WORN, userTracker.userId)
         CosmicLook.theme = PhoneTheme.of(worn)
         GlassPane.solid = CosmicLook.theme.solid
+        fetchAwaySky(CosmicLook.theme)
         // Every app that is open is made anew for new colours. That can wait until the journey to a theme is over.
         mainHandler.removeCallbacks(colour)
         mainHandler.postDelayed(colour, 1500)

@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cosmic.core.Globe
 import app.cosmic.sky.Light
-import app.cosmic.sky.coarse
 import app.cosmic.sky.globe
 import app.cosmic.world.Face
 import app.cosmic.world.drawAwayGas
@@ -75,7 +74,6 @@ import com.android.systemui.res.R
 import java.text.NumberFormat
 import java.time.LocalTime
 import java.util.Date
-import java.util.function.Consumer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -130,7 +128,7 @@ class ChargingSky private constructor(context: Context, private val level: Int, 
         }
 
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) {
-            Canvas(Modifier.fillMaxSize().coarse(0.34f)) { drawAwayGas(theme, time, hour) }
+            Canvas(Modifier.fillMaxSize()) { drawAwayGas(theme, time, hour) }
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(Color(0xB804050A))
                 val full = fill.value

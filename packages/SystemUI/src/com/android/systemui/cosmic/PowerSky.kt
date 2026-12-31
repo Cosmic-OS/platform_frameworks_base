@@ -87,7 +87,6 @@ import app.cosmic.glass.GlassKind
 import app.cosmic.glass.LocalBackdrop
 import app.cosmic.glass.glass
 import app.cosmic.glass.keepFor
-import app.cosmic.sky.coarse
 import app.cosmic.sky.globe
 import app.cosmic.world.Face
 import app.cosmic.world.Hero
@@ -209,7 +208,7 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (opened * 1.5f).coerceIn(0f, 1f) }) {
                 Box(Modifier.fillMaxSize().keepFor(backdrop, view) { time; theme }) {
-                    Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, time, hour) }
+                    Canvas(Modifier.fillMaxSize()) { drawAwayGas(theme, time, hour) }
                     Canvas(Modifier.fillMaxSize()) {
                         drawAwayWorld(theme, time, hour, hero = ABOVE)
                         drawRect(if (theme.world.light) Color(0x40DFEAF1) else Color(0x8004050A))
@@ -443,7 +442,7 @@ class ShutdownSky(context: Context, private val message: String, private val rea
                 Globe(Globe.Kind.HOLE, lerp(Color.White, theme.accent, 0.25f), theme.accent, Color.White, tilt = -0.16f, open = 0.2f)
             }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) {
-                Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, 12f, hour) }
+                Canvas(Modifier.fillMaxSize()) { drawAwayGas(theme, 12f, hour) }
                 Canvas(Modifier.fillMaxSize()) {
                     drawAwayWorld(theme, 12f, hour, hero = PowerSky.ABOVE)
                     drawRect(if (theme.world.light) Color(0x40DFEAF1) else Color(0x8004050A))

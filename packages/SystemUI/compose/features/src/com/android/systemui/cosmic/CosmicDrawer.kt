@@ -28,14 +28,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -80,7 +78,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,7 +88,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -122,11 +118,9 @@ import app.cosmic.glass.GlassKind
 import app.cosmic.glass.LocalBackdrop
 import app.cosmic.glass.glass
 import app.cosmic.glass.keepFor
-import app.cosmic.sky.coarse
 import app.cosmic.sky.globe
 import app.cosmic.world.Face
 import app.cosmic.world.Hero
-import app.cosmic.world.PhoneTheme
 import app.cosmic.world.Worlds
 import app.cosmic.world.drawAwayGas
 import app.cosmic.world.drawAwayWorld
@@ -234,7 +228,7 @@ fun CosmicSky(modifier: Modifier = Modifier) {
     }
     Box(modifier.wrapContentSize(Alignment.TopStart, unbounded = true)) {
         Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { skyTime; seen; theme; CosmicLook.choices }) {
-            Canvas(Modifier.fillMaxSize().coarse(if (theme.world.dunes) 0.75f else 0.34f)) { drawAwayGas(theme, skyTime, hour) }
+            Canvas(Modifier.fillMaxSize()) { drawAwayGas(theme, skyTime, hour) }
             Canvas(Modifier.fillMaxSize()) {
                 drawAwayWorld(theme, skyTime, hour, planet = CosmicLook.choices.planet)
                 drawRect(if (theme.world.light) Color(0x2CDFEAF1) else Color(0x3304050A))
