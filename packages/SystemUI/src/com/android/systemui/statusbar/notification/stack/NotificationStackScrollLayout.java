@@ -4239,7 +4239,10 @@ public class NotificationStackScrollLayout
     /** At which edge that is: 1 for the right one, -1 for the left one and 0 for none. */
     private int mPageEdge = 0;
 
-    /** Leaves swipes that begin at an edge to the panel this list is in, see {@link #mPageEdge}. */
+    /**
+     * Leaves swipes that begin at an edge or below the list to the panel this list is in, see
+     * {@link #mPageEdge}.
+     */
     public void setPageEdge(int edge) {
         mPageEdge = edge;
     }
@@ -4265,6 +4268,11 @@ public class NotificationStackScrollLayout
         if (mPageEdge != 0) {
             float fromEdge = mPageEdge > 0 ? getWidth() - x : x;
             if (fromEdge < PAGE_EDGE_DP * getResources().getDisplayMetrics().density) return true;
+            // Nothing beside the buttons below the last notification can be swiped away either.
+            if (mFooterView != null && mFooterView.getVisibility() == VISIBLE
+                    && y >= mFooterView.getY()) {
+                return true;
+            }
         }
 
         ShadeScrimShape shape = mScrollViewFields.clippingShape;

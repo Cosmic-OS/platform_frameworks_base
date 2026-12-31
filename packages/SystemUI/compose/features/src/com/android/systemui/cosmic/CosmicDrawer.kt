@@ -16,6 +16,7 @@
 
 package com.android.systemui.cosmic
 
+import android.text.BidiFormatter
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
@@ -294,7 +295,8 @@ fun livingLine(viewModel: ShadeHeaderViewModel): String {
         CosmicLook.weather?.takeIf { it.isFresh() }?.text,
         alarm?.let { stringResource(R.string.cosmic_alarm, DateFormat.getTimeFormat(context).format(Date(it))) },
         viewModel.chargingLevel?.let { stringResource(R.string.cosmic_charging, it) },
-    ).joinToString("  \u00b7  ")
+    // Each keeps the order of its own words, in languages that are read the other way too.
+    ).joinToString("  \u00b7  ") { BidiFormatter.getInstance().unicodeWrap(it) }
 }
 
 private const val DAY = 24 * 60 * 60 * 1000L
