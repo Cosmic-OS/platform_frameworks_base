@@ -1115,7 +1115,8 @@ constructor(
     fun getStyleSpec(): BiometricPromptStyleSpec {
         val backgroundColorAttr =
             context.obtainStyledAttributes(
-                R.style.AuthCredentialPanelStyle,
+                // The panel itself is of glass, which isn't a colour.
+                R.style.AuthNonCredentialPanelStyle,
                 intArrayOf(android.R.attr.background),
             )
 
