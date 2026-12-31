@@ -1699,6 +1699,14 @@ public class Typeface {
                     tf = sSystemFontMap.values().iterator().next();
                 }
                 sSystemFontMap.put("sans-serif", tf);
+
+                // The weights of sans-serif are families of their own, which would stay Roboto.
+                if (!"roboto".equals(sansSerif)) {
+                    sSystemFontMap.put("sans-serif-thin", createWeightStyle(tf, 100, false));
+                    sSystemFontMap.put("sans-serif-light", createWeightStyle(tf, 300, false));
+                    sSystemFontMap.put("sans-serif-medium", createWeightStyle(tf, 500, false));
+                    sSystemFontMap.put("sans-serif-black", createWeightStyle(tf, 900, false));
+                }
             }
 
             // We can't assume DEFAULT_FAMILY available on Roboletric.
