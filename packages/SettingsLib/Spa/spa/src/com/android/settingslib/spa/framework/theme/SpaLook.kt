@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
+import com.android.settingslib.spa.widget.ui.LocalIsInCategory
 
 /** How an app wants its pages to look if they stand on something of its own. Without one they look as they always do. */
 interface SpaLook {
@@ -67,4 +68,11 @@ internal fun OnPage(content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(LocalContentColor provides look.ink, content = content)
     }
+}
+
+/** Tells [content] that it stands on a card, for a row in a list that isn't made with Compose and has cards of its own. */
+@Composable
+fun OnCard(content: @Composable () -> Unit) {
+    if (LocalSpaLook.current == null) return content()
+    CompositionLocalProvider(LocalIsInCategory provides true, content = content)
 }
