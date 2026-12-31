@@ -164,8 +164,8 @@ fun CosmicAsking(content: @Composable () -> Unit) {
 }
 
 /** What is behind that page: the scene of the lock screen, darker. Over anything else it is the theme's dark. */
-fun ContentScope.askingShade(): Color =
-    if (layoutState.currentScene == Scenes.Lockscreen) Color.Black.copy(alpha = 0.52f) else CosmicLook.cardTint(true).copy(alpha = 0.96f)
+fun askingShade(): Color =
+    if (CosmicLook.stage.isReady) Color.Black.copy(alpha = 0.58f) else CosmicLook.cardTint(true).copy(alpha = 0.96f)
 
 /** A key of that page. */
 fun Modifier.askingKey(corner: Dp): Modifier =
