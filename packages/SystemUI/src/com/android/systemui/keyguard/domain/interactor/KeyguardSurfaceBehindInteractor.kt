@@ -17,11 +17,13 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.content.Context
+import com.android.systemui.cosmic.CosmicLook
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.data.repository.KeyguardSurfaceBehindRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardSurfaceBehindModel
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.domain.interactor.NotificationLaunchAnimationInteractor
@@ -77,11 +79,13 @@ constructor(
                         return@combine KeyguardSurfaceBehindModel(alpha = 0f)
                     } else if (
                         !repository.isKeyguardSurfaceBehindAnimationEnabled ||
-                        inWindowLauncherUnlockAnimationInteractor.get().isLauncherUnderneath()
+                            (SceneContainerFlag.isEnabled && CosmicLook.lock.isOn) ||
+                            inWindowLauncherUnlockAnimationInteractor.get().isLauncherUnderneath()
                     ) {
                         // If the surface behind animation is disabled in config, or if Launcher is
                         // underneath (which handles its own in-window animation), just make the
-                        // surface visible immediately.
+                        // surface visible immediately. So it is under our lock screen, which fades
+                        // above it and would let the wallpaper through otherwise.
                         return@combine KeyguardSurfaceBehindModel(alpha = 1f)
                     } else {
                         // Otherwise, animate a surface in via alpha/translation, and apply the

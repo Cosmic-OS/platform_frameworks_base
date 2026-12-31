@@ -104,7 +104,7 @@ fun ContentScope.CosmicStage(viewModel: CosmicStageViewModel, modifier: Modifier
     // Notifications and music are glass in front of it.
     Box(modifier.fillMaxSize().keepFor(CosmicLook.stage, LocalView.current) { seen; aside; asking(); viewModel.doze; light; tick; CosmicLook.lock }) {
         // The wallpaper of the home screen is behind. It is uncovered on the way there, and nothing of it shows before.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - (state.leave() * 1.6f).coerceAtMost(1f) }.background(Color.Black))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.held }.background(Color.Black))
         LockStage(
             CosmicLook.lock, CosmicLook.theme.at(isSystemInDarkTheme()), Modifier.graphicsLayer { alpha = light }, state,
             news = { viewModel.news }, isAlive = !isAsleep, user = CosmicLook.lockUser, tick = tick,
