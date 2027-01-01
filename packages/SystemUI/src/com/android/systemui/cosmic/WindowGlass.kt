@@ -78,13 +78,13 @@ class WindowGlass(private val view: View) {
         place.reset()
         view.transformMatrixToGlobal(place)
         place.preTranslate(origin.x + left, origin.y + top)
-        val saved = if (alpha < 1f) canvas.saveLayerAlpha(null, (255 * alpha).roundToInt()) else canvas.save()
+        val saved = canvas.save()
         canvas.translate(left, top)
         // The glass has a shadow that would end at the edges of the view.
         shape.rewind()
         shape.addRoundRect(0f, 0f, right - left, bottom - top, corner, corner, Path.Direction.CW)
         canvas.clipPath(shape)
-        val drawn = pane.draw(canvas, behind, place, right - left, bottom - top, corner, tint.copy(alpha = 1f), GlassKind.CARD, view.resources.displayMetrics.density, CosmicLook.theme.glass)
+        val drawn = pane.draw(canvas, behind, place, right - left, bottom - top, corner, tint.copy(alpha = 1f), GlassKind.CARD, view.resources.displayMetrics.density, CosmicLook.theme.glass, alpha = alpha)
         canvas.restoreToCount(saved)
         return drawn
     }

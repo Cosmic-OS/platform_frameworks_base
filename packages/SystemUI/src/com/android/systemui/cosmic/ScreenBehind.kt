@@ -26,9 +26,12 @@ import android.window.ScreenCaptureInternal
 import android.window.ScreenCaptureInternal.CaptureArgs
 import android.window.ScreenCaptureInternal.ScreenCaptureListener
 import android.window.ScreenCaptureInternal.ScreenshotHardwareBuffer
+import androidx.core.view.doOnPreDraw
 import app.cosmic.glass.Backdrop
 import java.util.WeakHashMap
 import java.util.concurrent.Executor
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What is on the screen behind a small window that is there for a moment, so that its glass can bend it. It is looked at again
@@ -47,10 +50,15 @@ class ScreenBehind private constructor(private val root: View, private val backg
     private var older: Bitmap? = null
     private var window: Any? = null
 
+    /** Done once it has looked for the first time, whether there was something to be seen or not. */
+    private var first = CompletableDeferred<Unit>()
+
     override fun onViewAttachedToWindow(view: View) {
         window = root.viewRootImpl?.also { all[it] = this }
+        first = CompletableDeferred()
         root.viewTreeObserver.addOnPreDrawListener(beforeFrame)
-        look()
+        // It has no size yet, and then there is nothing to look at.
+        if (root.width > 0) look() else root.doOnPreDraw { look() }
     }
 
     override fun onViewDetachedFromWindow(view: View) {
@@ -95,6 +103,7 @@ class ScreenBehind private constructor(private val root: View, private val backg
         shot?.hardwareBuffer?.close()
         if (seen == null) {
             picture.forget()
+            first.complete(Unit)
             root.invalidate()
         } else {
             picture.hold(part.left, part.top, part.width(), part.height(), density) { it.drawBitmap(seen, null, Rect(0, 0, part.width(), part.height()), null) }
@@ -102,6 +111,7 @@ class ScreenBehind private constructor(private val root: View, private val backg
             older?.recycle()
             older = last
             last = seen
+            first.complete(Unit)
         }
         again()
     }
@@ -120,8 +130,17 @@ class ScreenBehind private constructor(private val root: View, private val backg
         /** Between two looks, in milliseconds. */
         private const val PAUSE = 66L
 
+        /** How long a window may wait for its first look, in milliseconds. */
+        private const val PATIENCE = 160L
+
         /** What is behind the window of [view], if somebody looks. */
         fun of(view: View): Backdrop? = view.viewRootImpl?.let { all[it] }?.picture
+
+        /** Waits until it is known what is behind the window of [view], or until nobody would want to wait any longer. */
+        suspend fun ready(view: View) {
+            val behind = view.viewRootImpl?.let { all[it] } ?: return
+            withTimeoutOrNull(PATIENCE) { behind.first.await() }
+        }
 
         /** Looks behind the window of [root] whenever it is there. */
         fun watch(root: View, background: Executor) {

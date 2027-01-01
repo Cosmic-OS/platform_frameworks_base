@@ -37,6 +37,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.view.onApplyWindowInsets
 import com.android.systemui.common.ui.view.updateMargin
+import com.android.systemui.cosmic.ScreenBehind
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
@@ -245,6 +246,8 @@ constructor(
                     is VolumeDialogVisibilityModel.Visible -> {
                         tracer.traceVisibilityEnd(it)
                         if (shouldAnimateVisibility) {
+                            // Cosmic: it comes in as glass, and isn't made into it afterwards.
+                            ScreenBehind.ready(view)
                             junkListener?.let(animation::removeUpdateListener)
                             junkListener =
                                 jankListenerFactory.show(view).also(animation::addUpdateListener)
