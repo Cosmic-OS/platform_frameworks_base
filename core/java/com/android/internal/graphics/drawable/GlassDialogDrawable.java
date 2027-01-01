@@ -151,7 +151,15 @@ public class GlassDialogDrawable extends GradientDrawable {
 
     @Override
     public void applyTheme(@NonNull Resources.Theme theme) {
+        // A copy has its corners in pixels already, and the shape would scale them for the screen once more.
+        final float[] radii = getCornerRadii();
+        final float radius = getCornerRadius();
         super.applyTheme(theme);
+        if (radii != null) {
+            setCornerRadii(radii);
+        } else if (radius != 0) {
+            setCornerRadius(radius);
+        }
         mThemed = true;
         final TypedArray a = theme.obtainStyledAttributes(ATTRS);
         if (getColor() == null) {
