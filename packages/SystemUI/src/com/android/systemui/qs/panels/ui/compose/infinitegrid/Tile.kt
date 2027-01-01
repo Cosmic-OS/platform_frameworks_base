@@ -235,6 +235,7 @@ fun ContentScope.Tile(
                 shape = if (isGlass) RoundedCornerShape(glassCorner) else tileShape,
                 squishiness = squishiness,
                 glassCorner = glassCorner,
+                touch = interactionSource,
                 hapticsViewModel = hapticsViewModel,
                 modifier =
                     modifier
@@ -376,6 +377,7 @@ private fun TileExpandable(
     shape: Shape,
     squishiness: () -> Float,
     glassCorner: Dp,
+    touch: MutableInteractionSource,
     hapticsViewModel: TileHapticsViewModel?,
     modifier: Modifier = Modifier,
     content: @Composable (Expandable) -> Unit,
@@ -390,7 +392,7 @@ private fun TileExpandable(
             ),
         modifier =
             modifier
-                .then(if (isGlass) Modifier.tileGlass(glassCorner, color) else Modifier)
+                .then(if (isGlass) Modifier.tileGlass(glassCorner, touch, color) else Modifier)
                 .clip(shape)
                 .motionTestValues { squishiness() exportAs TileMotionTestKeys.Squishness }
                 .verticalSquish(squishiness),

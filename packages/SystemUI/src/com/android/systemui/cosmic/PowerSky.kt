@@ -35,7 +35,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -296,9 +295,7 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
         val night = !theme.world.light
         val chosen = picked === choice
         val touch = remember { MutableInteractionSource() }
-        val isPressed by touch.collectIsPressedAsState()
         val isFocused by touch.collectIsFocusedAsState()
-        val small by animateFloatAsState(if (isPressed) 0.92f else 1f, spring(0.6f, 500f), label = "press")
         val lit = when {
             choice.isEmergency -> EMERGENCY
             chosen -> theme.accent
@@ -325,14 +322,10 @@ class PowerSky(context: Context, choices: List<PowerChoice>) : AbstractComposeVi
         ) {
             Box(
                 Modifier
-                    .graphicsLayer {
-                        scaleX = small
-                        scaleY = small
-                    }
                     .size(66.dp)
                     .then(
-                        if (lit != null) Modifier.glass(33.dp, lit, GlassKind.CHOSEN, theme.glass, plain = lit)
-                        else Modifier.glass(33.dp, tint, GlassKind.CARD, theme.glass, plain = tint.copy(alpha = 0.6f)),
+                        if (lit != null) Modifier.glass(33.dp, lit, GlassKind.CHOSEN, theme.glass, plain = lit, touch = touch)
+                        else Modifier.glass(33.dp, tint, GlassKind.CARD, theme.glass, plain = tint.copy(alpha = 0.6f), touch = touch),
                     )
                     .then(if (isFocused) Modifier.border(2.dp, theme.ink, CircleShape) else Modifier),
                 Alignment.Center,
