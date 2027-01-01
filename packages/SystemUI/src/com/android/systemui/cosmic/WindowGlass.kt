@@ -60,6 +60,7 @@ import org.xmlpull.v1.XmlPullParser
 class WindowGlass(private val view: View) {
     private var blur: BackgroundBlurDrawable? = null
     private var root: Any? = null
+    private var told: List<Float>? = null
     private val light = GlassLight()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pane = GlassPane()
@@ -100,6 +101,7 @@ class WindowGlass(private val view: View) {
             frost.setBounds(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
             frost.alpha = (255 * alpha).roundToInt()
             frost.draw(canvas)
+            tell(listOf(left, top, right, bottom, corner, clear, alpha))
         }
         val solid = if (frosts) 1f - (1f - tint.alpha) * clear else 0.97f
         paint.color = tint.copy(alpha = (solid * alpha).coerceIn(0f, 1f)).toArgb()
@@ -118,11 +120,22 @@ class WindowGlass(private val view: View) {
         drawIntoCanvas { light(it.nativeCanvas, 0f, 0f, size.width, size.height, corner) }
     }
 
+    /**
+     * The compositor hears of a change to the frost with the frame after the one it was made in. A window that stands still has
+     * no such frame, and its glass would stay clear.
+     */
+    private fun tell(now: List<Float>) {
+        if (now == told) return
+        told = now
+        view.postInvalidateOnAnimation()
+    }
+
     /** The frost belongs to one window, and a notification may be moved to another. */
     private fun frost(): BackgroundBlurDrawable? {
         val now = view.viewRootImpl ?: return null
         if (now !== root) {
             root = now
+            told = null
             blur = now.createBackgroundBlurDrawable()
         }
         return blur
