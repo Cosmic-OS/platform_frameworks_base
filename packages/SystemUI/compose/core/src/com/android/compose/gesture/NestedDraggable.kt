@@ -863,9 +863,14 @@ private class NestedDraggableNode(
                 pointersDown[down.id] = down.type
 
                 do {
-                    awaitPointerEvent().changes.forEach { change ->
+                    val changes = awaitPointerEvent().changes
+                    // The end of a finger isn't always told, such as when the window goes away at
+                    // that moment. It would count as down for every gesture after this one.
+                    pointersDown.keys.retainAll { id -> changes.any { it.id == id } }
+                    changes.forEach { change ->
                         when {
                             change.changedToDownIgnoreConsumed() -> {
+                                if (pointersDown.isEmpty()) lastFirstDown = change.position
                                 pointersDown[change.id] = change.type
                             }
                             change.changedToUpIgnoreConsumed() -> pointersDown.remove(change.id)
