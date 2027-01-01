@@ -23,10 +23,12 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.IndentingPrintWriter;
 import android.util.MathUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -35,12 +37,14 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.animation.ShadeInterpolation;
+import com.android.systemui.cosmic.CosmicLook;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.shared.DualShadePinnedHunFix;
@@ -102,6 +106,10 @@ public class NotificationShelf extends ActivatableNotificationView {
     private int mIndexOfFirstViewInShelf = -1;
     private float mCornerAnimationDistance;
     private float mActualWidth = -1;
+    /** Cosmic: how many notifications are in here, beside their icons while the shelf is a pill. */
+    private TextView mCount;
+    private int mCounted = -1;
+    private boolean mCountsRest;
     private int mMaxIconsOnLockscreen;
     private boolean mDisableNotificationShelfOnKeyguard;
     private boolean mCanModifyColorOfNotifications;
@@ -127,6 +135,13 @@ public class NotificationShelf extends ActivatableNotificationView {
         mShelfIcons.setClipChildren(false);
         mShelfIcons.setClipToPadding(false);
         mShelfIcons.setLogTag("shelf");
+        mCount = new TextView(getContext());
+        mCount.setMaxLines(1);
+        mCount.setTextSize(15);
+        mCount.setTypeface(Typeface.create("google-sans-medium", Typeface.NORMAL));
+        mCount.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        addView(mCount, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                Gravity.START | Gravity.CENTER_VERTICAL));
         mBackgroundNormal = (NotificationShelfBackgroundView) super.mBackgroundNormal;
 
         setClipToActualHeight(false);
@@ -333,6 +348,30 @@ public class NotificationShelf extends ActivatableNotificationView {
             mShelfIcons.setActualLayoutWidth((int) actualWidth);
         }
         mActualWidth = actualWidth;
+        // Cosmic: a shelf that isn't as wide as the notifications stands in the middle.
+        final float beside = (getWidth() - (int) actualWidth) / 2f;
+        setTranslationX(isAlignedToEnd() ? 0 : isLayoutRtl() ? -beside : beside);
+    }
+
+    /** Cosmic: says how many notifications are in the shelf. {@code below} is whether there are others above it. */
+    private void count(int notifications, boolean below) {
+        if (mCount == null) return;
+        mCount.setTextColor(CosmicLook.cardText(getContext()));
+        if (notifications == mCounted && below == mCountsRest) return;
+        mCounted = notifications;
+        mCountsRest = below;
+        mCount.setText(getResources().getQuantityString(below
+                ? R.plurals.cosmic_more_notifications : R.plurals.cosmic_notifications,
+                notifications, notifications));
+    }
+
+    private float getCountWidth() {
+        return mCount == null ? 0
+                : mCount.getPaint().measureText(mCount.getText().toString()) + getCountGap();
+    }
+
+    private float getCountGap() {
+        return 8 * getResources().getDisplayMetrics().density;
     }
 
     @Override
@@ -578,6 +617,7 @@ public class NotificationShelf extends ActivatableNotificationView {
                 || !mShowNotificationShelf
                 || numViewsInShelf < 1f;
 
+        count(Math.max(1, Math.round(numViewsInShelf)), mIndexOfFirstViewInShelf > 0);
         setActualWidth(calcActualWidth(numViewsInShelf));
 
         // TODO(b/172289889) transition last icon in shelf to notification icon and vice versa.
@@ -605,6 +645,7 @@ public class NotificationShelf extends ActivatableNotificationView {
                         ? mAmbientState.getShelfWidthFraction()
                         : mAmbientState.isOnKeyguard() ? mAmbientState.getFractionToShade() : 1;
 
+        if (mCount != null) mCount.setAlpha(Math.max(0, 1 - 2 * widthFraction));
         if (widthFraction == 1) {
             return getWidth();
         }
@@ -612,6 +653,11 @@ public class NotificationShelf extends ActivatableNotificationView {
         float interpolatedWidthFraction = Interpolators.STANDARD.getInterpolation(widthFraction);
         float numViews = MathUtils.min(numViewsInShelf, mMaxIconsOnLockscreen + 1);
         float shortestWidth = mShelfIcons.calculateWidthFor(numViews);
+        if (mCount != null && numViews > 0) {
+            final float x = shortestWidth - mShelfIcons.getPaddingEnd() + getCountGap();
+            mCount.setTranslationX(isLayoutRtl() ? -x : x);
+            shortestWidth += getCountWidth();
+        }
         float actualWidth = MathUtils.lerp(shortestWidth, getWidth(), interpolatedWidthFraction);
         return (int) actualWidth;
     }

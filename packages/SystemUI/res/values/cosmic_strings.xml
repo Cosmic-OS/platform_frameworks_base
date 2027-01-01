@@ -52,4 +52,14 @@
     <string name="cosmic_island_clear">Clear</string>
     <!-- For screen readers: the line in the open island that shows where a song is, and moves it [CHAR LIMIT=NONE] -->
     <string name="cosmic_island_position"><xliff:g id="position" example="1:20">%1$s</xliff:g> of <xliff:g id="length" example="3:45">%2$s</xliff:g></string>
+    <!-- On the lock screen, beside the icons of notifications that were seen before [CHAR LIMIT=24] -->
+    <plurals name="cosmic_notifications">
+        <item quantity="one">1 notification</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
+    <!-- The same, below notifications that are shown in full [CHAR LIMIT=24] -->
+    <plurals name="cosmic_more_notifications">
+        <item quantity="one">1 more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
 </resources>
