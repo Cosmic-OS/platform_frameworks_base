@@ -261,7 +261,8 @@ private fun ContentScope.Panel(
                         layout(sky.width, sky.height) {
                             sky.place(-(coordinates?.positionInWindow()?.x ?: 0f).roundToInt(), 0)
                         }
-                    }
+                    },
+                    isMoving = { layoutState.isTransitioning() },
                 )
             }
             Column(Modifier.fillMaxHeight()) {

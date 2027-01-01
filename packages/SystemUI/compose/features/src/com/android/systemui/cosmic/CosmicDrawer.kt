@@ -118,6 +118,7 @@ import app.cosmic.glass.GlassKind
 import app.cosmic.glass.LocalBackdrop
 import app.cosmic.glass.glass
 import app.cosmic.glass.keepFor
+import app.cosmic.sky.Scenery
 import app.cosmic.sky.globe
 import app.cosmic.world.Face
 import app.cosmic.world.Hero
@@ -139,6 +140,7 @@ import com.android.systemui.util.policy.PolicyRestriction
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.SliderViewModel
 import java.time.LocalTime
 import java.util.Date
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -180,6 +182,10 @@ private var skies = 0
 /** The time in the sky and how fast it still goes. All skies share it, so that two side by side are one. */
 private var skyTime by mutableFloatStateOf(12f)
 private var skyPace = 0f
+private var skyHour by mutableFloatStateOf(12f)
+
+/** Whether every picture was there when the sky was last drawn. Then it doesn't matter which others arrive. */
+private var skyIsWhole = false
 
 /** The sky that moves the time on. */
 private var skyMover: Any? = null
@@ -189,37 +195,40 @@ private var skyMover: Any? = null
  * few seconds and then rests, so an open drawer costs nothing.
  */
 @Composable
-fun CosmicSky(modifier: Modifier = Modifier) {
+fun CosmicSky(modifier: Modifier = Modifier, isMoving: () -> Boolean = { false }) {
     val theme = CosmicLook.current()
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val size = with(density) { Modifier.requiredSize(window.width.toDp(), window.height.toDp()) }
-    var hour by remember { mutableFloatStateOf(hourNow()) }
     var seen by remember { mutableIntStateOf(0) }
     DisposableEffectWithLifecycle(Unit) {
-        skies++
-        hour = hourNow()
+        // The drawer is opened in the middle of a swipe. It begins with the sky it was closed with, which is there already,
+        // unless that is from another time of the day.
+        if (skies++ == 0 && abs(hourNow() - skyHour) > 0.25f) skyHour = hourNow()
+        CosmicLook.backdrop.stir()
         seen++
-        onDispose { if (--skies <= 0) CosmicLook.backdrop.forget() }
+        onDispose { if (--skies <= 0) CosmicLook.backdrop.rest() }
     }
     val still = android.provider.Settings.Global.getFloat(LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     LaunchedEffectWithLifecycle(theme) {
-        if (skies <= 1) {
-            skyTime = 12f
-            skyPace = if (still) 0f else theme.motion.pace
-        }
+        if (skies <= 1) skyPace = if (still) 0f else theme.motion.pace
         val me = Any()
         try {
             var last = withFrameNanos { it }
+            var calm = 0f
             while (skyPace > 0.05f) {
                 withFrameNanos { now ->
                     val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                    if (seconds < 0.012f) return@withFrameNanos
+                    if (seconds < 0.03f) return@withFrameNanos
                     last = now
+                    // Every frame belongs to the finger that pulls or turns the drawer. The sky goes on when that is done.
+                    if (isMoving()) CosmicLook.backdrop.stir()
+                    calm = if (CosmicLook.backdrop.isStirred) 0f else calm + seconds
+                    if (calm < 0.7f) return@withFrameNanos
                     if (skyMover == null) skyMover = me
                     if (skyMover !== me) return@withFrameNanos
                     skyTime += seconds * skyPace
-                    skyPace *= 1 - seconds * 0.3f
+                    skyPace *= 1 - seconds * 0.9f
                 }
             }
         } finally {
@@ -227,10 +236,15 @@ fun CosmicSky(modifier: Modifier = Modifier) {
         }
     }
     Box(modifier.wrapContentSize(Alignment.TopStart, unbounded = true)) {
-        Box(size.keepFor(CosmicLook.backdrop, LocalView.current) { skyTime; seen; theme; CosmicLook.choices }) {
-            Canvas(Modifier.fillMaxSize()) { drawAwayGas(theme, skyTime, hour) }
+        Box(size.keepFor(CosmicLook.backdrop, LocalView.current, like = { listOf(theme, skyTime, skyHour, CosmicLook.choices, if (skyIsWhole) 0 else Scenery.arrived) }) { skyTime; seen; theme; CosmicLook.choices }) {
+            val missed = remember { intArrayOf(0) }
             Canvas(Modifier.fillMaxSize()) {
-                drawAwayWorld(theme, skyTime, hour, planet = CosmicLook.choices.planet)
+                missed[0] = Scenery.missed
+                drawAwayGas(theme, skyTime, skyHour)
+            }
+            Canvas(Modifier.fillMaxSize()) {
+                drawAwayWorld(theme, skyTime, skyHour, planet = CosmicLook.choices.planet)
+                skyIsWhole = Scenery.missed == missed[0]
                 drawRect(if (theme.world.light) Color(0x2CDFEAF1) else Color(0x3304050A))
             }
         }
