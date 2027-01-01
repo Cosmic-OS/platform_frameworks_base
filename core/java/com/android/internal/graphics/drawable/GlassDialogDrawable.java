@@ -44,6 +44,13 @@ public class GlassDialogDrawable extends GradientDrawable {
     /** There is text all over a dialog, so not much shows through. Pale glass needs more colour than dark glass. */
     private static final float DARK_FILL = 0.62f;
     private static final float PALE_FILL = 0.72f;
+    /** What is small, as the menu of selected text, has little on it and is clearer, and catches more light on its edge. */
+    private static final float SMALL_BLUR = 9f;
+    private static final float SMALL_FILL = 0.56f;
+    private static final float SMALL_LIGHT = 1.35f;
+    /** In dp: up to this low a pane is small, and from this on it is a dialog. */
+    private static final float SMALL = 64f;
+    private static final float LARGE = 150f;
     /** What a shape takes from the theme if it doesn't say. In the order of their numbers. */
     private static final int[] ATTRS = {android.R.attr.colorBackground, android.R.attr.dialogCornerRadius};
     /** Where the light comes from: above, and a little from the left. */
@@ -110,17 +117,20 @@ public class GlassDialogDrawable extends GradientDrawable {
             mFrost = root.createBackgroundBlurDrawable();
         }
         final float density = view.getResources().getDisplayMetrics().density;
+        final float low = Math.min(box.width(), box.height()) / density;
+        final float small = 1f - Math.clamp((low - SMALL) / (LARGE - SMALL), 0f, 1f);
         final float[] radii = getCornerRadii();
         final float corner = Math.min(radii != null ? radii[0] : getCornerRadius(),
                 Math.min(box.width(), box.height()) / 2f);
         mFrost.setCornerRadius(corner);
-        mFrost.setBlurRadius(Math.round(BLUR * density));
+        mFrost.setBlurRadius(Math.round((BLUR + (SMALL_BLUR - BLUR) * small) * density));
         mFrost.setBounds(box);
         mFrost.setAlpha(getAlpha());
         mFrost.draw(canvas);
 
         final int solid = color.getDefaultColor();
-        final float fill = Color.luminance(solid) > 0.5f ? PALE_FILL : DARK_FILL;
+        final float much = Color.luminance(solid) > 0.5f ? PALE_FILL : DARK_FILL;
+        final float fill = much + (SMALL_FILL - much) * small;
         mFill.setColor(solid);
         mFill.setAlpha(Math.round(fill * getAlpha()));
         canvas.drawRoundRect(box.left, box.top, box.right, box.bottom, corner, corner, mFill);
@@ -132,7 +142,7 @@ public class GlassDialogDrawable extends GradientDrawable {
         mLight.setFloatUniform("uC", corner);
         mLight.setFloatUniform("uX", density);
         mLight.setFloatUniform("uL", LIGHT_X, LIGHT_Y);
-        mLight.setFloatUniform("uA", getAlpha() / 255f);
+        mLight.setFloatUniform("uA", getAlpha() / 255f * (1f + (SMALL_LIGHT - 1f) * small));
         mLightPaint.setShader(mLight);
         canvas.drawRect(box, mLightPaint);
     }

@@ -15,10 +15,9 @@
 ** limitations under the License.
 */
 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+<!-- Cosmic: glass, as the other menus. The colour belongs to that of the text on it, which follows the phone and not the app. -->
+<com.android.internal.graphics.drawable.GlassDialogDrawable xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/materialColorSurfaceContainerHighest"/>
-    <corners android:radius="?android:attr/dialogCornerRadius" />
-</shape>
-
+    <solid android:color="@color/materialColorSurfaceContainer" />
+    <corners android:radius="24dp" />
+</com.android.internal.graphics.drawable.GlassDialogDrawable>
