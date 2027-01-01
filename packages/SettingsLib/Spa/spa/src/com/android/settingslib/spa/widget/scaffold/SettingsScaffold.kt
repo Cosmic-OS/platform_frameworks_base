@@ -30,6 +30,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,7 +65,14 @@ fun SettingsScaffold(
         containerColor = pageBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { paddingValues ->
-        Box(Modifier.padding(paddingValues.horizontalValues())) {
+        // A title on the sky has nothing of its own behind it, so what scrolls ends below it.
+        val isOnSky = LocalSpaLook.current != null
+        Box(
+            Modifier.drawWithContent {
+                val top = if (isOnSky) paddingValues.calculateTopPadding().toPx() else 0f
+                clipRect(top = top) { this@drawWithContent.drawContent() }
+            }.padding(paddingValues.horizontalValues())
+        ) {
             content(paddingValues.verticalValues())
         }
     }
