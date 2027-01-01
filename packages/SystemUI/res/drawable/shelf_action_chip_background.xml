@@ -18,7 +18,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
-    android:color="@color/overlay_button_ripple">
+    android:color="?android:attr/colorControlHighlight">
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <solid android:color="@android:color/white"/>
@@ -30,7 +30,7 @@
 	    app:focusRingsEnabled="true"
 	    app:focusRingsRadius="10000dp">
             <shape android:shape="rectangle">
-                <solid android:color="@color/materialColorSecondary"/>
+                <solid android:color="@color/cosmic_chip"/>
                 <corners android:radius="10000dp"/> <!-- fully-rounded radius -->
             </shape>
         </com.google.android.material.focus.FocusRingDrawable>

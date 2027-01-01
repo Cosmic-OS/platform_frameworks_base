@@ -295,4 +295,7 @@
 
     <!-- A ringer mode that can be chosen, on the glass of the volume panel -->
     <color name="cosmic_volume_mode">#1A15171E</color>
+
+    <!-- Cosmic: a button on glass -->
+    <color name="cosmic_chip">#14000000</color>
 </resources>

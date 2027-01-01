@@ -149,9 +149,9 @@
                   android:autoSizeTextType="uniform"
                   android:autoSizeMinTextSize="@dimen/clipboard_overlay_min_font"
                   android:autoSizeMaxTextSize="@dimen/clipboard_overlay_max_font"
-                  android:textColor="@color/materialColorOnSecondary"
-                  android:textColorLink="@color/materialColorOnSecondary"
-                  android:background="@color/materialColorSecondary"
+                  android:textColor="@color/materialColorOnSurface"
+                  android:textColorLink="@color/materialColorOnSurface"
+                  android:background="@android:color/transparent"
                   android:layout_width="@dimen/clipboard_preview_size"
                   android:layout_height="@dimen/clipboard_preview_size"/>
         <ImageView
@@ -168,8 +168,8 @@
             android:padding="8dp"
             android:gravity="center"
             android:textSize="14sp"
-            android:textColor="@color/materialColorOnSecondary"
-            android:background="@color/materialColorSecondary"
+            android:textColor="@color/materialColorOnSurface"
+            android:background="@android:color/transparent"
             android:layout_width="@dimen/clipboard_preview_size"
             android:layout_height="@dimen/clipboard_preview_size"/>
     </FrameLayout>
@@ -189,12 +189,12 @@
         android:background="@drawable/clipboard_minimized_background_inset">
         <ImageView
             android:src="@drawable/ic_content_paste"
-            android:tint="@color/materialColorOnSecondary"
+            android:tint="@color/materialColorOnSurface"
             android:layout_width="24dp"
             android:layout_height="24dp"/>
         <ImageView
             android:src="@*android:drawable/ic_chevron_end"
-            android:tint="@color/materialColorOnSecondary"
+            android:tint="@color/materialColorOnSurface"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:paddingEnd="-8dp"
