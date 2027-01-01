@@ -81,6 +81,7 @@ class CardGlass(private val view: View) {
         val width = bounds.width().toFloat()
         val height = bounds.height().toFloat()
         val round = maxOf(radii[0], radii[4])
+        val night = CosmicLook.isNight(view.context)
         val saved = if (alpha < 255) canvas.saveLayerAlpha(null, alpha) else canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         // The glass has a shadow that would end at the edges of the view.
@@ -89,7 +90,7 @@ class CardGlass(private val view: View) {
         canvas.clipPath(shape)
         val drawn = pane.draw(
             canvas, sky, here, width, height, round,
-            CosmicLook.cardTint(CosmicLook.isNight(view.context)), GlassKind.CARD, view.resources.displayMetrics.density,
+            CosmicLook.cardTint(night), if (sky === CosmicLook.stage) CosmicLook.stageKind(night) else GlassKind.CARD, view.resources.displayMetrics.density,
             CosmicLook.theme.glass,
         )
         canvas.restoreToCount(saved)

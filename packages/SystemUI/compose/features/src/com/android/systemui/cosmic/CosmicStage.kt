@@ -176,9 +176,10 @@ fun Modifier.askingKey(corner: Dp): Modifier =
 @Composable
 fun Modifier.shortcutGlass(isOn: Boolean): Modifier {
     val theme = CosmicLook.theme
-    val tint = CosmicLook.cardTint(isSystemInDarkTheme())
+    val night = isSystemInDarkTheme()
+    val tint = CosmicLook.cardTint(night)
     return if (isOn) glass(SHORTCUT, theme.accent, GlassKind.CHOSEN, theme.glass, plain = theme.accent)
-    else glass(SHORTCUT, tint, GlassKind.CARD, theme.glass, plain = tint.copy(alpha = 0.6f))
+    else glass(SHORTCUT, tint, CosmicLook.stageKind(night), theme.glass, plain = tint.copy(alpha = 0.6f))
 }
 
 /** The colour of what is on it. */

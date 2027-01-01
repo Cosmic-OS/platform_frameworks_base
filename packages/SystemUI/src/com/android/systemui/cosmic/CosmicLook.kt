@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
+import app.cosmic.glass.GlassKind
 import app.cosmic.lock.LockLook
 import app.cosmic.lock.LockScenes
 import app.cosmic.world.PhoneChoices
@@ -120,6 +121,9 @@ object CosmicLook {
         val sheet = theme.at(night).world.sheet
         return if (!night) Color(0xFFF7F7FB) else Color((0.05f + sheet.red * 0.72f) / 2, (0.06f + sheet.green * 0.72f) / 2, (0.095f + sheet.blue * 0.72f) / 2)
     }
+
+    /** How a card on the lock screen is made. A dark one is smoked on a bright scene. */
+    fun stageKind(night: Boolean): GlassKind = if (night && isLockBright(false)) GlassKind.SMOKED else GlassKind.CARD
 
     /** The colour of text on a card. */
     @JvmStatic fun cardText(context: Context): Int = cardInk(isNight(context)).toArgb()
