@@ -308,6 +308,8 @@ fun CosmicHeader(time: String, day: String, onClick: () -> Unit, modifier: Modif
         else -> 0.54f
     }
     val size = with(LocalDensity.current) { (face.size * share).dp.toSp() }
+    // Its digits reach below the line they stand on.
+    val line = if (face.font == app.cosmic.R.font.cosmic_cormorant_garamond) 51.dp else 60.dp
     Column(
         modifier.fillMaxWidth().height(112.dp).padding(start = 24.dp, end = 24.dp, top = 2.dp)
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick),
@@ -320,7 +322,7 @@ fun CosmicHeader(time: String, day: String, onClick: () -> Unit, modifier: Modif
             ),
             modifier = Modifier.layout { measurable, constraints ->
                 val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                layout(placed.width, 72.dp.roundToPx()) { placed.place(0, 60.dp.roundToPx() - placed[FirstBaseline]) }
+                layout(placed.width, 72.dp.roundToPx()) { placed.place(0, line.roundToPx() - placed[FirstBaseline]) }
             },
         )
         Text(
