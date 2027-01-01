@@ -101,13 +101,16 @@ fun Dialog.maybeForceFullscreen():
 
     val dialogContentWithBackground = LaunchableFrameLayout(context)
     val touchInterceptorView = LaunchableFrameLayout(context)
-    dialogContentWithBackground.background = decorView.background
 
     // Make the window background transparent. Note that setting the window (or DecorView)
     // background drawable to null leads to issues with background color (not being transparent) or
     // with insets that are not refreshed. Therefore we need to set it to something not null, hence
     // we are using android.R.color.transparent here.
+    // Cosmic: the DecorView lets go of its background before the new View gets it. The other way around it would also cut
+    // the background off from the new View, and glass has to know what window it is in.
+    val dialogBackground = decorView.background
     window.setBackgroundDrawableResource(android.R.color.transparent)
+    dialogContentWithBackground.background = dialogBackground
 
     // Close the dialog when clicking outside of it.
     fullscreenTransparentBackground.setOnClickListener { dismiss() }
