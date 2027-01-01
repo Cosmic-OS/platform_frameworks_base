@@ -30,6 +30,8 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewTreeObserver
+import android.widget.ImageView
+import androidx.compose.ui.graphics.toArgb
 import app.cosmic.glass.Backdrop
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.GlassPane
@@ -115,8 +117,8 @@ class CardGlass(private val view: View) {
     }
 }
 
-/** Glass for a button that stands below the notifications and is moved with them. */
-class ButtonGlass(private val view: View) : Drawable() {
+/** Glass for a button that stands below the notifications and is moved with them. [gap] is left free above and below it, and [side] beside what is in it, in dp. */
+class ButtonGlass(private val view: View, private val gap: Float = GAP, private val side: Float = SIDE) : Drawable() {
     private val glass = CardGlass(view)
     private val density = view.resources.displayMetrics.density
     private val box = Rect()
@@ -133,14 +135,14 @@ class ButtonGlass(private val view: View) : Drawable() {
 
     override fun draw(canvas: Canvas) {
         box.set(bounds)
-        box.inset(0, (GAP * density).toInt())
+        box.inset(0, (gap * density).toInt())
         if (!glass.draw(canvas, box, NONE, strength, apart = true)) glass.drawPopUp(canvas, box, strength)
     }
 
     override fun getPadding(padding: Rect): Boolean {
-        val side = (SIDE * density).toInt()
-        padding.set(side, 0, side, 0)
-        return true
+        val beside = (side * density).toInt()
+        padding.set(beside, 0, beside, 0)
+        return side > 0
     }
 
     override fun setAlpha(alpha: Int) {
@@ -154,7 +156,6 @@ class ButtonGlass(private val view: View) : Drawable() {
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 
     companion object {
-        /** What is left free above and below the button, and beside what is in it, in dp. */
         private const val GAP = 4f
         private const val SIDE = 20f
         private val NONE = FloatArray(8)
@@ -173,5 +174,22 @@ class ButtonGlass(private val view: View) : Drawable() {
         }
 
         private const val GLASS = android.R.id.background
+
+        /** Shows a shortcut of our lock screen on glass, and in the accent while it [isOn]. False if the lock screen isn't ours. */
+        @JvmStatic
+        fun shortcut(button: ImageView, isOn: Boolean): Boolean {
+            if (!CosmicLook.lock.isOn) return false
+            val theme = CosmicLook.theme
+            if (isOn) {
+                button.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(theme.accent.toArgb())
+                }
+            } else if (button.background !is ButtonGlass) {
+                button.background = ButtonGlass(button, 0f, 0f)
+            }
+            button.drawable?.setTint(if (isOn) theme.onAccent.toArgb() else CosmicLook.cardText(button.context))
+            return true
+        }
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cosmic.glass.LocalBackdrop
 import com.android.compose.animation.Expandable
 import com.android.compose.animation.rememberExpandableController
 import com.android.compose.animation.scene.ContentScope
@@ -82,6 +84,10 @@ import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.common.shared.model.Icon as SysUiIcon
+import com.android.systemui.cosmic.CosmicLook
+import com.android.systemui.cosmic.CosmicStage
+import com.android.systemui.cosmic.shortcutGlass
+import com.android.systemui.cosmic.shortcutInk
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.binder.KeyguardBottomAreaVibrations
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceHapticViewModel
@@ -199,7 +205,9 @@ constructor(
 
         // Tint of the foreground drawable
         val foregroundTint =
-            if (quickAffordanceViewModel.isActivated) {
+            if (CosmicStage.isOn) {
+                shortcutInk(quickAffordanceViewModel.isActivated)
+            } else if (quickAffordanceViewModel.isActivated) {
                 MaterialTheme.colorScheme.onPrimaryFixed
             } else {
                 MaterialTheme.colorScheme.onSurface
@@ -243,6 +251,7 @@ constructor(
             controller =
                 rememberExpandableController(color = Color.Transparent, shape = RectangleShape)
         ) { expandable ->
+            CompositionLocalProvider(LocalBackdrop provides CosmicLook.stage) {
             Icon(
                 painter = painter,
                 contentDescription =
@@ -274,8 +283,17 @@ constructor(
                             scaleY = scale
                             translationX = xAnimation.value.x
                         }
-                        .drawBlurBehind(quickAffordanceViewModel, currentAlphaForBlurFlow)
-                        .shortcutBackground(quickAffordanceViewModel)
+                        .then(
+                            if (CosmicStage.isOn) {
+                                Modifier.shortcutGlass(quickAffordanceViewModel.isActivated)
+                            } else {
+                                Modifier.drawBlurBehind(
+                                        quickAffordanceViewModel,
+                                        currentAlphaForBlurFlow,
+                                    )
+                                    .shortcutBackground(quickAffordanceViewModel)
+                            }
+                        )
                         .clickableShortcut(
                             expandable,
                             quickAffordanceViewModel,
@@ -288,6 +306,7 @@ constructor(
                         .wrapContentSize(unbounded = true),
                 tint = foregroundTint,
             )
+            }
         }
     }
 

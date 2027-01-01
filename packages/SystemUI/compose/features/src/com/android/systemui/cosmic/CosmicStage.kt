@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.LocalBackdrop
 import app.cosmic.glass.glass
@@ -170,6 +171,21 @@ fun askingShade(): Color =
 /** A key of that page. */
 fun Modifier.askingKey(corner: Dp): Modifier =
     glass(corner, CosmicLook.cardTint(true).copy(alpha = 0.42f), GlassKind.CARD, CosmicLook.theme.glass, plain = CosmicLook.cardInk(true).copy(alpha = 0.14f))
+
+/** A shortcut of our lock screen: glass, and in the accent while it is on. */
+@Composable
+fun Modifier.shortcutGlass(isOn: Boolean): Modifier {
+    val theme = CosmicLook.theme
+    val tint = CosmicLook.cardTint(isSystemInDarkTheme())
+    return if (isOn) glass(SHORTCUT, theme.accent, GlassKind.CHOSEN, theme.glass, plain = theme.accent)
+    else glass(SHORTCUT, tint, GlassKind.CARD, theme.glass, plain = tint.copy(alpha = 0.6f))
+}
+
+/** The colour of what is on it. */
+@Composable fun shortcutInk(isOn: Boolean): Color = if (isOn) CosmicLook.theme.onAccent else CosmicLook.cardInk(isSystemInDarkTheme())
+
+/** More than half of it, which makes it round. */
+private val SHORTCUT = 100.dp
 
 /** The room our clock takes above notifications: little while the phone is awake, and more on the always-on display. */
 @Composable

@@ -39,6 +39,7 @@ import com.android.systemui.animation.view.LaunchableImageView
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.binder.IconViewBinder
 import com.android.systemui.common.ui.view.updateLongClickListener
+import com.android.systemui.cosmic.ButtonGlass
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceHapticViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceViewModel
@@ -170,6 +171,7 @@ constructor(
         view: View,
         isBlurSupported: Boolean,
     ) {
+        if (view is ImageView && ButtonGlass.shortcut(view, viewModel.isActivated)) return
         if (isLockscreenBlurEnabled && view.background is LayerDrawable) {
             val blurDrawable =
                 (view.background as LayerDrawable).getDrawable(0) as BackgroundBlurDrawable
