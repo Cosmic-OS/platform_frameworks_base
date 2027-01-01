@@ -147,6 +147,14 @@ private fun SharedTransitionScope.StandardToolbarLayout(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier) {
+        if (hasBarBelow) {
+            // Cosmic: there is a clock at the other end, so everything stands together at this one.
+            ToolbarTextFeedback(
+                viewModelFactory = viewModel.textFeedbackContentViewModelFactory,
+                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+            )
+        }
+
         // User switcher button
         IconButton(
             model = viewModel.userSwitcherViewModel,
@@ -180,10 +188,12 @@ private fun SharedTransitionScope.StandardToolbarLayout(
         )
 
         // Text feedback chip / build number
-        ToolbarTextFeedback(
-            viewModelFactory = viewModel.textFeedbackContentViewModelFactory,
-            modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
-        )
+        if (!hasBarBelow) {
+            ToolbarTextFeedback(
+                viewModelFactory = viewModel.textFeedbackContentViewModelFactory,
+                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+            )
+        }
     }
 }
 
