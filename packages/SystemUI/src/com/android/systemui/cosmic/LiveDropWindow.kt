@@ -18,6 +18,7 @@ package com.android.systemui.cosmic
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
 import android.os.Bundle
@@ -70,12 +71,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -246,6 +249,12 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
         }
     }
 
+    /** What the card says begins below the camera, however far down that reaches. */
+    private fun androidx.compose.ui.unit.Density.above(camera: Rect?): Dp {
+        if (camera == null || camera.isEmpty) return 20.dp
+        return maxOf(20.dp, (camera.bottom - maxOf(from.top, 6.dp.toPx())).toDp() + 6.dp)
+    }
+
     private fun androidx.compose.ui.unit.Density.wide(room: Int): Float = min(room - 32.dp.toPx(), 420.dp.toPx())
 
     @Composable
@@ -253,7 +262,8 @@ class LiveDropWindow(context: Context, private val drops: LiveDrops, val id: Any
         val theme = CosmicLook.theme
         val accent = if (theme.world.light) theme.world.top else theme.accent
         val bright = if (told.isRecording) END_BRIGHT else accent
-        Column(modifier.fillMaxWidth().padding(20.dp)) {
+        val above = LocalDensity.current.above(LocalView.current.rootWindowInsets?.displayCutout?.boundingRectTop)
+        Column(modifier.fillMaxWidth().padding(start = 20.dp, top = above, end = 20.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (told.picture == null) bright else Color.Transparent), Alignment.Center) {
                     if (told.picture != null) {
