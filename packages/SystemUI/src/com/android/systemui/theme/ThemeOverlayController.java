@@ -553,7 +553,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                         if (mCurrentUser != userId) {
                             return;
                         }
-                        if (!mDeviceProvisionedController.isUserSetup(userId)) {
+                        // A theme chosen in the wizard colours the pages after it.
+                        if (!mDeviceProvisionedController.isUserSetup(userId)
+                                && !CosmicPalette.isAsked(mContext.getContentResolver(), userId)) {
                             Log.i(TAG, "Theme application deferred when setting changed.");
                             mDeferredThemeEvaluation = true;
                             return;

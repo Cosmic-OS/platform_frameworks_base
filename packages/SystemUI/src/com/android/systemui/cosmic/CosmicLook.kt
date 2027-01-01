@@ -40,6 +40,7 @@ import app.cosmic.world.PhoneChoices
 import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
 
 /** A card that was swiped away: where it was, how high it is, and to which side it went. */
 internal class Fall(val y: Float, val height: Float, val toRight: Boolean)
@@ -165,6 +166,14 @@ class CosmicPalette private constructor(private val theme: PhoneTheme) {
             val worn = Settings.Secure.getStringForUser(resolver, PhoneTheme.WORN, user) ?: return null
             val theme = PhoneTheme.of(worn)
             return if ((theme.accent.toArgb() xor seed) and 0xFFFFFF == 0) CosmicPalette(theme) else null
+        }
+
+        /** Whether the palette that is asked for is the one of the theme that [user] wears, see [CosmicThemeStartable]. */
+        @JvmStatic
+        fun isAsked(resolver: ContentResolver, user: Int): Boolean {
+            val asked = Settings.Secure.getStringForUser(resolver, Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, user) ?: return false
+            val seed = runCatching { JSONObject(asked).optString("android.theme.customization.system_palette").removePrefix("#").toLong(16).toInt() }.getOrNull()
+            return seed != null && of(resolver, user, seed) != null
         }
     }
 }
