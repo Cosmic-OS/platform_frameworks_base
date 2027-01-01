@@ -32,8 +32,8 @@ data class RingerButtonUiModel(
         fun getUnselectedButton(context: Context): RingerButtonUiModel {
             return RingerButtonUiModel(
                 tintColor = context.getColor(internalR.color.materialColorOnSurface),
-                backgroundColor = context.getColor(
-                    internalR.color.materialColorSurfaceContainerHighest),
+                // Cosmic: only a shade on the glass that they all lie on.
+                backgroundColor = context.getColor(R.color.cosmic_volume_mode),
                 cornerRadius = context.resources.getDimensionPixelSize(
                     R.dimen.volume_dialog_background_square_corner_radius),
             )

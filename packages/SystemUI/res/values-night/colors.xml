@@ -136,6 +136,6 @@
     <!-- Keyboard shortcut helper dialog -->
     <color name="ksh_key_item_color">@*android:color/system_on_surface_variant_dark</color>
 
-    <!-- Volume settings button, as the glass beside it -->
-    <color name="cosmic_volume_button">#A622242B</color>
+    <!-- A ringer mode that can be chosen, on the glass of the volume panel -->
+    <color name="cosmic_volume_mode">#1FFFFFFF</color>
 </resources>

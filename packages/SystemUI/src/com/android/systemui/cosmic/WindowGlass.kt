@@ -16,21 +16,28 @@
 
 package com.android.systemui.cosmic
 
+import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.view.CrossWindowBlurListeners
 import android.view.View
+import android.widget.ImageView
 import androidx.annotation.Keep
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -38,21 +45,53 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import app.cosmic.glass.GlassKind
 import app.cosmic.glass.GlassLight
+import app.cosmic.glass.GlassPane
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import kotlin.math.min
 import kotlin.math.roundToInt
 import org.xmlpull.v1.XmlPullParser
 
-/** Glass in a window over another app. What is behind belongs to that app, so the system's compositor frosts it for us. */
+/**
+ * Glass in a window over another app. What is behind belongs to that app, so the system's compositor frosts it for us, unless
+ * [ScreenBehind] looks at it: then the glass bends it as any other does.
+ */
 class WindowGlass(private val view: View) {
     private var blur: BackgroundBlurDrawable? = null
     private var root: Any? = null
     private val light = GlassLight()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pane = GlassPane()
+    private val place = Matrix()
+    private val shape = Path()
+
+    /** Where the canvas begins within the view, for what is drawn as a part of it. */
+    var origin = Offset.Zero
+
+    /** Draws a pane of real glass, or says that nothing is known of what is behind it. */
+    private fun bend(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, corner: Float, tint: Color, alpha: Float): Boolean {
+        val behind = ScreenBehind.of(view) ?: return false
+        behind.watch(view)
+        // What Compose draws is drawn again when this changes.
+        behind.version
+        place.reset()
+        view.transformMatrixToGlobal(place)
+        place.preTranslate(origin.x + left, origin.y + top)
+        val saved = if (alpha < 1f) canvas.saveLayerAlpha(null, (255 * alpha).roundToInt()) else canvas.save()
+        canvas.translate(left, top)
+        // The glass has a shadow that would end at the edges of the view.
+        shape.rewind()
+        shape.addRoundRect(0f, 0f, right - left, bottom - top, corner, corner, Path.Direction.CW)
+        canvas.clipPath(shape)
+        val drawn = pane.draw(canvas, behind, place, right - left, bottom - top, corner, tint.copy(alpha = 1f), GlassKind.CARD, view.resources.displayMetrics.density, CosmicLook.theme.glass)
+        canvas.restoreToCount(saved)
+        return drawn
+    }
 
     /** Draws a pane. [clear] is how much shows through, from 0 for none to 1 for real glass. */
     fun draw(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, corner: Float, tint: Color, clear: Float = 1f, alpha: Float = 1f) {
+        if (clear >= 1f && bend(canvas, left, top, right, bottom, corner, tint, alpha)) return
         val frost = frost()
         val frosts = frost != null && canvas.isHardwareAccelerated && CrossWindowBlurListeners.getInstance().isCrossWindowBlurEnabled
         if (frosts && clear > 0f) {
@@ -174,5 +213,39 @@ class DialogGlass : GradientDrawable() {
             glass = WindowGlass(from)
         }
         return glass
+    }
+}
+
+/** Glass behind a button or a group of them in a small window. It takes its corners from its shape, as whoever animates it changes those. */
+class PaneGlass(private val host: View) : GradientDrawable() {
+    private val glass = WindowGlass(host)
+
+    override fun draw(canvas: Canvas) {
+        if (bounds.isEmpty) return
+        val left = bounds.left.toFloat()
+        val top = bounds.top.toFloat()
+        val right = bounds.right.toFloat()
+        val bottom = bounds.bottom.toFloat()
+        // The volume panel sets each corner by itself, and there is no single radius then.
+        val corner = min(cornerRadii?.max() ?: cornerRadius, min(bounds.width(), bounds.height()) / 2f)
+        val night = CosmicLook.isNight(host.context)
+        glass.draw(canvas, left, top, right, bottom, corner, CosmicLook.cardTint(night).copy(alpha = if (night) 0.5f else 0.62f), alpha = alpha / 255f)
+        glass.light(canvas, left, top, right, bottom, corner, alpha / 255f)
+    }
+
+    override fun getConstantState(): ConstantState? = null
+
+    companion object {
+        /** Puts a round button on glass that takes the colour of the theme for a moment when it is pressed. */
+        fun under(button: ImageView) {
+            val round = 200 * button.resources.displayMetrics.density
+            val mask = GradientDrawable().apply {
+                setColor(AndroidColor.WHITE)
+                cornerRadius = round
+            }
+            val accent = CosmicLook.theme.accent.copy(alpha = 0.5f).toArgb()
+            button.background = RippleDrawable(ColorStateList.valueOf(accent), PaneGlass(button).apply { cornerRadius = round }, mask)
+            button.imageTintList = ColorStateList.valueOf(CosmicLook.cardText(button.context))
+        }
     }
 }

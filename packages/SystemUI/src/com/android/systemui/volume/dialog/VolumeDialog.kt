@@ -31,7 +31,9 @@ import android.view.WindowManager
 import androidx.activity.ComponentDialog
 import androidx.annotation.StyleRes
 import com.android.app.tracing.coroutines.coroutineScopeTraced
+import com.android.systemui.cosmic.ScreenBehind
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.volume.Events
@@ -40,6 +42,7 @@ import com.android.systemui.volume.dialog.domain.interactor.VolumeDialogVisibili
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.util.concurrent.Executor
 import kotlinx.coroutines.awaitCancellation
 import lineageos.providers.LineageSettings
 
@@ -59,6 +62,7 @@ constructor(
     @Application context: Context,
     private val componentFactory: VolumeDialogComponentFactory,
     private val visibilityInteractor: VolumeDialogVisibilityInteractor,
+    @Background private val backgroundExecutor: Executor,
     @Assisted private val isVolumeDialogVertical: Boolean,
     @Assisted private val animation: VolumeDialogAnimation,
 ) : ComponentDialog(context, R.style.Theme_SystemUI_Dialog_Volume) {
@@ -138,6 +142,8 @@ constructor(
         } else {
             setContentView(R.layout.volume_dialog_horizontal)
         }
+        // Cosmic: glass bends what is behind it, whichever app that is.
+        ScreenBehind.watch(requireViewById(R.id.volume_dialog), backgroundExecutor)
         requireViewById<View>(R.id.volume_dialog).repeatWhenAttached {
             coroutineScopeTraced("[Volume]dialog") {
                 val component = componentFactory.create(this)

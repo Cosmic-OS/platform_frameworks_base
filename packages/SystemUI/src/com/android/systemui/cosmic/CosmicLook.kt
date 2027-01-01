@@ -121,6 +121,9 @@ object CosmicLook {
         return if (!night) Color(0xFFF7F7FB) else Color((0.05f + sheet.red * 0.72f) / 2, (0.06f + sheet.green * 0.72f) / 2, (0.095f + sheet.blue * 0.72f) / 2)
     }
 
+    /** The colour of text on a card. */
+    @JvmStatic fun cardText(context: Context): Int = cardInk(isNight(context)).toArgb()
+
     fun cardInk(night: Boolean) = if (night) Color(0xFFF6F4F2) else Color(0xFF15171E)
 
     /** The theme as it is now, by day or by night. */
