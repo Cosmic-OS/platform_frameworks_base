@@ -354,14 +354,19 @@ constructor(
             flowOf(0f)
         }
 
-    /** Blur radius to be applied to Notifications. */
+    /**
+     * Blur radius to be applied to Notifications. Where a panel is as wide as the screen nothing of
+     * them is left beside it, so there they stay as they are.
+     */
     val blurRadius: Flow<Float> =
         combine(
-            blurFraction,
-            configuration.getDimensionPixelSize(R.dimen.max_shade_content_blur_radius),
-        ) { fraction, maxRadius ->
-            fraction * maxRadius
-        }
+                blurFraction,
+                configuration.getDimensionPixelSize(R.dimen.max_shade_content_blur_radius),
+                shadeModeInteractor.isFullWidthShadeFlow,
+            ) { fraction, maxRadius, isFullWidth ->
+                if (isFullWidth) 0f else fraction * maxRadius
+            }
+            .distinctUntilChanged()
 
     private val brightnessMirrorShowing: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {

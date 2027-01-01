@@ -597,21 +597,32 @@ constructor(
                             combine(
                                     headsUpNotificationInteractor.get().isHeadsUpOrAnimatingAway,
                                     shadeInteractor.isNotificationsExpanded,
-                                    ::Pair,
+                                    shadeModeInteractor.isFullWidthShadeFlow,
+                                    ::Triple,
                                 )
                                 .transformLatestConflated {
-                                    (isHeadsUpOrAnimatingAway, isNotificationsExpanded) ->
+                                    (isHeadsUpOrAnimatingAway, isNotificationsExpanded, isFullWidth)
+                                    ->
                                     if (isHeadsUpOrAnimatingAway) {
                                         // Ensure HUNs will be visible in QS shade (at least
                                         // while unlocked)
                                         emit(1f)
+                                    } else if (isNotificationsExpanded && isFullWidth) {
+                                        // One panel moves aside for the other, and takes the
+                                        // notifications along. They are as they were until it is
+                                        // gone.
+                                        emitAll(
+                                            shadeInteractor.qsExpansionFlow
+                                                .map { if (it < 1f) 1f else 0f }
+                                                .distinctUntilChanged()
+                                        )
                                     } else {
                                         // On a narrow screen, the QS shade overlaps with
                                         // lockscreen notifications. Fade them out as the QS
                                         // shade expands.
                                         //
-                                        // [isNotificationsExpanded] is not used explicitly here,
-                                        // but depending on it above makes this flow re-emit a value
+                                        // Depending on [isNotificationsExpanded] above also makes
+                                        // this flow re-emit a value
                                         // when [isNotificationsExpanded] changes to true. That
                                         // ensures that when opening notifications in dual shade,
                                         // the container's alpha is not stuck at 0 from some
