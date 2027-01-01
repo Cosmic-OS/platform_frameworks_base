@@ -9358,6 +9358,7 @@ public class Activity extends ContextThemeWrapper
         final long duration = SystemClock.uptimeMillis() - startTime;
         EventLogTags.writeWmOnCreateCalled(mIdent, getComponentName().getClassName(),
                 "performCreate", duration);
+        com.android.internal.policy.SetupSky.letThrough(this);
         mActivityTransitionState.readState(icicle);
 
         mVisibleFromClient = !mWindow.getWindowStyle().getBoolean(
