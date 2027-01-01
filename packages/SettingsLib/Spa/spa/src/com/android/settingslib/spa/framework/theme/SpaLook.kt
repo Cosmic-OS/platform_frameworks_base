@@ -16,8 +16,10 @@
 
 package com.android.settingslib.spa.framework.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -26,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.widget.ui.LocalIsInCategory
 
 /** How an app wants its pages to look if they stand on something of its own. Without one they look as they always do. */
@@ -48,10 +52,34 @@ interface SpaLook {
 
     /** What is behind a round button. */
     @Composable fun button(): Modifier
+
+    /** What is behind a dialog or a menu with round corners of [corner], in the window that it has to itself. */
+    fun pane(corner: Dp): Modifier
 }
 
 /** The look of the page this is on. */
 val LocalSpaLook = staticCompositionLocalOf<SpaLook?> { null }
+
+/** Puts a dialog or a menu on what the look of the page has for that. Its own colour is then [paneColor]. */
+@Composable
+fun Modifier.onPane(corner: Dp): Modifier = LocalSpaLook.current?.let { then(it.pane(corner)) } ?: this
+
+/** The colour of a dialog or a menu that would be [usual] without a look. */
+@Composable
+@ReadOnlyComposable
+fun paneColor(usual: Color): Color = if (LocalSpaLook.current != null) Color.Transparent else usual
+
+/** The corners of dialogs and of menus. */
+val DialogCorner = 28.dp
+val MenuCorner = 20.dp
+
+/** The shape and the shadow of a menu. A shadow would be seen through what the look has. */
+val menuShape: Shape
+    @Composable
+    get() = if (LocalSpaLook.current != null) RoundedCornerShape(MenuCorner) else MenuDefaults.shape
+val menuShadow: Dp
+    @Composable @ReadOnlyComposable
+    get() = if (LocalSpaLook.current != null) 0.dp else MenuDefaults.ShadowElevation
 
 /** The colour behind a page. */
 val pageBackground: Color

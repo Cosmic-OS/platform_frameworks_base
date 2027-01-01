@@ -36,7 +36,12 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.DpOffset
+import com.android.settingslib.spa.framework.theme.MenuCorner
 import com.android.settingslib.spa.framework.theme.SettingsDimension
+import com.android.settingslib.spa.framework.theme.menuShadow
+import com.android.settingslib.spa.framework.theme.menuShape
+import com.android.settingslib.spa.framework.theme.onPane
+import com.android.settingslib.spa.framework.theme.paneColor
 
 @Composable
 fun CopyableBody(body: String) {
@@ -59,7 +64,11 @@ fun CopyableBody(body: String) {
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            modifier = Modifier.onPane(MenuCorner),
             offset = dpOffset,
+            shape = menuShape,
+            containerColor = paneColor(MenuDefaults.containerColor),
+            shadowElevation = menuShadow,
         ) {
             DropdownMenuTitle(body)
             DropdownMenuCopy(body) { expanded = false }

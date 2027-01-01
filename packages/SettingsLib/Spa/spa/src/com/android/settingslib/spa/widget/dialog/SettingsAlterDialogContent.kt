@@ -50,7 +50,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
+import com.android.settingslib.spa.framework.theme.DialogCorner
 import com.android.settingslib.spa.framework.theme.SettingsShape
+import com.android.settingslib.spa.framework.theme.onPane
+import com.android.settingslib.spa.framework.theme.paneColor
 import kotlin.math.max
 
 @Composable
@@ -96,9 +99,9 @@ internal fun SettingsAlertDialogContent(
     text: @Composable (() -> Unit)?,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.onPane(DialogCorner),
         shape = SettingsShape.CornerExtraLarge1,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = paneColor(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(modifier = Modifier.padding(DialogPadding)) {
             icon?.let {

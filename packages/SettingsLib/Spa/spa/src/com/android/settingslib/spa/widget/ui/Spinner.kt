@@ -59,12 +59,18 @@ import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.R
 import com.android.settingslib.spa.framework.compose.contentDescription
 import com.android.settingslib.spa.framework.compose.thenIf
+import com.android.settingslib.spa.framework.theme.LocalSpaLook
+import com.android.settingslib.spa.framework.theme.MenuCorner
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsShape
 import com.android.settingslib.spa.framework.theme.SettingsSize
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+import com.android.settingslib.spa.framework.theme.menuShadow
+import com.android.settingslib.spa.framework.theme.menuShape
+import com.android.settingslib.spa.framework.theme.onPane
+import com.android.settingslib.spa.framework.theme.paneColor
 
 data class SpinnerOption(val id: Int, val text: String)
 
@@ -114,10 +120,13 @@ fun Spinner(options: List<SpinnerOption>, selectedId: Int?, setId: (id: Int) -> 
                 onDismissRequest = { expanded = false },
                 modifier =
                     Modifier
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .onPane(MenuCorner)
+                        .background(paneColor(MaterialTheme.colorScheme.surfaceContainerLow))
                         .padding(horizontal = SettingsSpace.extraSmall4),
                 offset = DpOffset(0.dp, SettingsSpace.extraSmall2),
-                shape = SettingsShape.CornerLarge1,
+                shape = if (LocalSpaLook.current != null) menuShape else SettingsShape.CornerLarge1,
+                containerColor = paneColor(MenuDefaults.containerColor),
+                shadowElevation = menuShadow,
             ) {
                 val contentDesOfSelected = stringResource(R.string.spa_spinner_selected_item)
                 for (option in options) {

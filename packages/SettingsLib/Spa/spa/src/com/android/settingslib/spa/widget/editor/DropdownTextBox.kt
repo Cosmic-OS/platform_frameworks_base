@@ -20,10 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.android.settingslib.spa.framework.theme.MenuCorner
 import com.android.settingslib.spa.framework.theme.SettingsDimension
+import com.android.settingslib.spa.framework.theme.menuShadow
+import com.android.settingslib.spa.framework.theme.menuShape
+import com.android.settingslib.spa.framework.theme.onPane
+import com.android.settingslib.spa.framework.theme.paneColor
 
 internal interface DropdownTextBoxScope {
     fun dismiss()
@@ -81,8 +87,11 @@ internal fun DropdownTextBox(
         )
         ExposedDropdownMenu(
             expanded = expanded,
-            modifier = Modifier.width(Width),
+            modifier = Modifier.width(Width).onPane(MenuCorner),
             onDismissRequest = { expanded = false },
+            shape = menuShape,
+            containerColor = paneColor(MenuDefaults.containerColor),
+            shadowElevation = menuShadow,
         ) { scope.content() }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,7 +43,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.android.settingslib.spa.framework.theme.DialogCorner
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+import com.android.settingslib.spa.framework.theme.onPane
+import com.android.settingslib.spa.framework.theme.paneColor
 
 data class AlertDialogButton(
     val text: String,
@@ -92,7 +96,8 @@ private fun AlertDialogPresenter.SettingsAlertDialog(
 ) {
     AlertDialog(
         onDismissRequest = ::close,
-        modifier = Modifier.width(getDialogWidth()),
+        modifier = Modifier.width(getDialogWidth()).onPane(DialogCorner),
+        containerColor = paneColor(AlertDialogDefaults.containerColor),
         confirmButton = {
             confirmButton?.let { if (isSpaExpressiveEnabled) ConfirmButton(it) else Button(it) }
         },
